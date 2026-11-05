@@ -1,0 +1,419 @@
+--- a/wgengine/netstack/netstack.go
++++ b/wgengine/netstack/netstack.go
+@@ -1771,7 +1771,10 @@
+ 		r.Complete(true) // sends a RST
+ 		return
+ 	case isTailscaleIP:
+-		dialIP = ipv4Loopback
++		// braillescale-serveonly1: registered Serve/peer API handlers ran
++		// above. Never expose arbitrary host services through fallback.
++		r.Complete(true) // sends a RST
++		return
+ 	}
+ 	dialAddr := netip.AddrPortFrom(dialIP, uint16(reqDetails.LocalPort))
+ 
+@@ -2103,8 +2106,11 @@
+ 	isLocal := ns.isLocalIP(dstAddr.Addr())
+ 	isLoopback := dstAddr.Addr() == ipv4Loopback || dstAddr.Addr() == ipv6Loopback
+ 	if isLocal {
+-		backendRemoteAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(port)}
+-		backendListenAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(srcPort)}
++		// braillescale-serveonly1: DNS and registered UDP handlers ran
++		// before forwardUDP. Close unhandled own-IP flows, without any
++		// host socket allocation or loopback forwarding.
++		client.Close()
++		return
+ 	} else if isLoopback {
+ 		ip := net.IP(ipv4Loopback.AsSlice())
+ 		if dstAddr.Addr() == ipv6Loopback {
+--- a/wgengine/netstack/netstack_test.go
++++ b/wgengine/netstack/netstack_test.go
+@@ -1193,8 +1193,8 @@
+ // TestAcceptTCPRoutingTailscaleIPRange tests how acceptTCP behaves for TCP SYN
+ // packets destined to IPs in the Tailscale range (100.64.0.0/10).
+ //
+-//   - Packets to the Tailscale IP should be forwarded to loopback if there is
+-//     no configured handler for the port.
++//   - Packets to the Tailscale IP must be rejected if there is
++//     no configured handler for the port (braillescale policy).
+ //   - Packets to the service IP (100.100.100.100) on non-served ports should
+ //     never make it to the local host.
+ //   - Packets to a Tailscale Service VIP on non-served ports should never make
+@@ -1272,7 +1272,7 @@
+ 			wantForward: false,
+ 		},
+ 		{
+-			name: "LocalTailscaleIPUnhandledPortForwardsToLoopback",
++			name: "LocalTailscaleIPUnhandledPortIsRST",
+ 			configure: func(impl *Impl) {
+ 				impl.ProcessSubnets = false
+ 				// ProcessLocalIPs=true so an inbound packet to a local Tailscale
+@@ -1284,13 +1284,19 @@
+ 			},
+ 			// 9999 has no SSH/webclient/peerapi/serve handler, so
+ 			// TCPHandlerForDst returns nil and acceptTCP falls to the
+-			// isTailscaleIP case, which rewrites the dial to 127.0.0.1:9999 and
+-			// calls forwardTCP. This is how local handlers reach the host, and
+-			// the RST guards above must not swallow it.
++			// isTailscaleIP case. braillescale must reject this fallback;
++			// only registered Serve handlers may reach the host.
+ 			dst:         netip.AddrPortFrom(selfIP, 9999),
+ 			inbound:     true,
+-			wantForward: true,
+-		},
++			wantForward: false,
++		},
++	}
++
++	for _, port := range []uint16{22, 445, 873, 1445, 1873} {
++		tc := cases[len(cases)-1]
++		tc.name = fmt.Sprintf("BraillescaleTCP%dDefaultDeny", port)
++		tc.dst = netip.AddrPortFrom(selfIP, port)
++		cases = append(cases, tc)
+ 	}
+ 
+ 	for _, tc := range cases {
+--- /dev/null
++++ b/wgengine/netstack/braillescale_policy_test.go
+@@ -0,0 +1,179 @@
++package netstack
++
++import (
++	"context"
++	"errors"
++	"net"
++	"net/netip"
++	"strconv"
++	"testing"
++	"time"
++
++	"gvisor.dev/gvisor/pkg/tcpip"
++	"gvisor.dev/gvisor/pkg/tcpip/adapters/gonet"
++	"gvisor.dev/gvisor/pkg/tcpip/header"
++	"gvisor.dev/gvisor/pkg/tcpip/network/ipv4"
++	"gvisor.dev/gvisor/pkg/tcpip/network/ipv6"
++	"gvisor.dev/gvisor/pkg/tcpip/stack"
++	"gvisor.dev/gvisor/pkg/tcpip/transport/udp"
++	"gvisor.dev/gvisor/pkg/waiter"
++	"tailscale.com/ipn"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/netmap"
++)
++
++// Exercise a complete SYN/RST exchange in both families. Any attempt to dial
++// the host backend is captured and denied, even if its port has no real server.
++func TestBraillescaleTCPFamilies(t *testing.T) {
++	self4 := netip.MustParseAddr("100.64.1.2")
++	self6 := netip.MustParseAddr("fd7a:115c:a1e0::123")
++	impl := makeNetstack(t, func(impl *Impl) {
++		impl.ProcessLocalIPs = true
++		impl.atomicIsLocalIPFunc.Store(func(ip netip.Addr) bool { return ip == self4 || ip == self6 })
++	})
++	impl.lb.ForTest().SetNetMap(&netmap.NetworkMap{SelfNode: (&tailcfg.Node{
++		Addresses: []netip.Prefix{netip.PrefixFrom(self4, 32), netip.PrefixFrom(self6, 128)},
++	}).View()})
++	for _, addr := range []tcpip.ProtocolAddress{
++		{Protocol: ipv4.ProtocolNumber, AddressWithPrefix: tcpip.AddrFrom4(self4.As4()).WithPrefix()},
++		{Protocol: ipv6.ProtocolNumber, AddressWithPrefix: tcpip.AddrFrom16(self6.As16()).WithPrefix()},
++	} {
++		if err := impl.ipstack.AddProtocolAddress(nicID, addr, stack.AddressProperties{}); err != nil {
++			t.Fatal(err)
++		}
++	}
++	impl.ipstack.SetRouteTable([]tcpip.Route{
++		{Destination: header.IPv4EmptySubnet, NIC: nicID},
++		{Destination: header.IPv6EmptySubnet, NIC: nicID},
++	})
++	attempted := make(chan string, 20)
++	impl.forwardDialFunc = func(ctx context.Context, network, addr string) (net.Conn, error) {
++		attempted <- addr
++		return nil, errors.New("test refuses unauthorized backend dial")
++	}
++	for _, ip := range []netip.Addr{self4, self6} {
++		for _, port := range []uint16{22, 445, 873, 1445, 1873, 9999} {
++			t.Run(netip.AddrPortFrom(ip, port).String(), func(t *testing.T) {
++				ctx, cancel := context.WithTimeout(context.Background(), time.Second)
++				defer cancel()
++				conn, err := impl.DialContextTCP(ctx, netip.AddrPortFrom(ip, port))
++				if conn != nil {
++					conn.Close()
++				}
++				if err == nil {
++					t.Error("unregistered TCP connection unexpectedly accepted")
++				}
++				select {
++				case addr := <-attempted:
++					t.Errorf("unauthorized backend dial to %s", addr)
++				default:
++				}
++			})
++		}
++	}
++}
++
++// A UDP flow with no registered handler must close before opening host sockets.
++// This exercises both own address families and sensitive/local service ports.
++func TestBraillescaleUDPDefaultDeny(t *testing.T) {
++	impl := makeNetstack(t, func(impl *Impl) {
++		impl.ProcessLocalIPs = true
++		impl.atomicIsLocalIPFunc.Store(func(ip netip.Addr) bool {
++			return ip == netip.MustParseAddr("100.64.1.2") || ip == netip.MustParseAddr("fd7a:115c:a1e0::123")
++		})
++	})
++	for _, dstIP := range []string{"100.64.1.2", "fd7a:115c:a1e0::123"} {
++		for _, port := range []uint16{22, 53, 445, 873, 1445, 1873, 9999} {
++			t.Run(net.JoinHostPort(dstIP, stringPort(port)), func(t *testing.T) {
++				var wq waiter.Queue
++				ep, err := impl.ipstack.NewEndpoint(udp.ProtocolNumber, ipv4.ProtocolNumber, &wq)
++				if err != nil {
++					t.Fatal(err)
++				}
++				conn := gonet.NewUDPConn(&wq, ep)
++				defer conn.Close()
++				done := make(chan struct{})
++				go func() {
++					impl.forwardUDP(conn, netip.MustParseAddrPort("100.101.102.103:0"), netip.AddrPortFrom(netip.MustParseAddr(dstIP), port))
++					close(done)
++				}()
++				select {
++				case <-done:
++				case <-time.After(100 * time.Millisecond):
++					conn.Close()
++					t.Error("unregistered own-IP UDP flow did not synchronously close; host forwarding attempted")
++					<-done
++				}
++				w := tcpip.SliceWriter(make([]byte, 1))
++				_, rerr := ep.Read(&w, tcpip.ReadOptions{})
++				if _, ok := rerr.(*tcpip.ErrClosedForReceive); !ok {
++					t.Errorf("endpoint Read=%v, want closed", rerr)
++				}
++			})
++		}
++	}
++}
++
++func stringPort(port uint16) string {
++	return strconv.Itoa(int(port))
++}
++
++// A registered TCP Serve rule must still reach exactly its selected backend.
++// Injecting SYN exercises actual netstack dispatch, not a policy helper mock.
++func TestBraillescaleRegisteredServe(t *testing.T) {
++	self := netip.MustParseAddr("100.64.1.2")
++	impl := makeNetstack(t, func(impl *Impl) {
++		impl.ProcessLocalIPs = true
++		impl.atomicIsLocalIPFunc.Store(func(ip netip.Addr) bool { return ip == self })
++	})
++	impl.lb.ForTest().SetCurrentProfile((&ipn.LoginProfile{ID: "policy-test"}).View())
++	impl.lb.ForTest().SetNetMap(&netmap.NetworkMap{
++		SelfNode: (&tailcfg.Node{Addresses: []netip.Prefix{netip.PrefixFrom(self, 32)}}).View(),
++	})
++	if err := impl.ipstack.AddProtocolAddress(nicID, tcpip.ProtocolAddress{
++		Protocol:          ipv4.ProtocolNumber,
++		AddressWithPrefix: tcpip.AddrFrom4(self.As4()).WithPrefix(),
++	}, stack.AddressProperties{}); err != nil {
++		t.Fatal(err)
++	}
++	impl.ipstack.SetRouteTable([]tcpip.Route{{Destination: header.IPv4EmptySubnet, NIC: nicID}})
++	ln, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer ln.Close()
++	for _, port := range []uint16{22, 445, 873} {
++		t.Run(stringPort(port), func(t *testing.T) {
++			config := &ipn.ServeConfig{TCP: map[uint16]*ipn.TCPPortHandler{
++				port: {TCPForward: ln.Addr().String()},
++			}}
++			// A raw disk-loaded view is inert even when its backend is listening.
++			impl.lb.ForTest().SetServeConfig(config.View())
++			blockedCtx, blockedCancel := context.WithTimeout(context.Background(), time.Second)
++			blocked, blockedErr := impl.DialContextTCP(blockedCtx, netip.AddrPortFrom(self, port))
++			blockedCancel()
++			if blocked != nil {
++				blocked.Close()
++			}
++			if blockedErr == nil {
++				t.Fatal("persisted Serve rule accepted before fresh POST")
++			}
++			if err := impl.lb.SetServeConfig(config, ""); err != nil {
++				t.Fatal(err)
++			}
++			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
++			defer cancel()
++			client, err := impl.DialContextTCP(ctx, netip.AddrPortFrom(self, port))
++			if err != nil {
++				t.Fatalf("netstack Serve connection: %v", err)
++			}
++			defer client.Close()
++			ln.SetDeadline(time.Now().Add(2 * time.Second))
++			conn, err := ln.Accept()
++			if err != nil {
++				t.Fatalf("registered Serve did not reach backend: %v", err)
++			}
++			conn.Close()
++		})
++	}
++}
+--- a/ipn/ipnlocal/local.go
++++ b/ipn/ipnlocal/local.go
+@@ -383,9 +383,12 @@
+ 	capForcedNetfilter string // TODO(nickkhyl): move to nodeBackend
+ 
+ 	// ServeConfig fields. (also guarded by mu)
+-	lastServeConfJSON mem.RO                   // last JSON that was parsed into serveConfig
+-	serveConfig       ipn.ServeConfigView      // or !Valid if none
+-	ipVIPServiceMap   netmap.IPServiceMappings // map of VIPService IPs to their corresponding service names; TODO(nickkhyl): move to nodeBackend
++	lastServeConfJSON mem.RO              // last JSON that was parsed into serveConfig
++	serveConfig       ipn.ServeConfigView // or !Valid if none
++	// braillescale-serveonly2: process-local approval of this exact view.
++	// Disk reload/profile changes create a different view and cannot approve it.
++	braillescaleApprovedServe ipn.ServeConfigView
++	ipVIPServiceMap           netmap.IPServiceMappings // map of VIPService IPs to their corresponding service names; TODO(nickkhyl): move to nodeBackend
+ 
+ 	webClient          webClient
+ 	webClientListeners map[netip.AddrPort]*localListener // listeners for local web client traffic
+--- a/ipn/ipnlocal/serve.go
++++ b/ipn/ipnlocal/serve.go
+@@ -339,7 +339,13 @@
+ func (b *LocalBackend) SetServeConfig(config *ipn.ServeConfig, etag string) error {
+ 	b.mu.Lock()
+ 	defer b.mu.Unlock()
+-	return b.setServeConfigLocked(config, etag)
++	if err := b.setServeConfigLocked(config, etag); err != nil {
++		return err
++	}
++	// braillescale-serveonly2: the daemon reaches this setter through a fresh
++	// authorized LocalAPI POST. Loading saved policy never grants approval.
++	b.braillescaleApprovedServe = b.serveConfig
++	return nil
+ }
+ 
+ func (b *LocalBackend) setServeConfigLocked(config *ipn.ServeConfig, etag string) error {
+@@ -635,7 +641,7 @@
+ 		SrcAddr:       srcAddr,
+ 		ForVIPService: dstSvc,
+ 		DestPort:      dport,
+-	}, dstSvc)
++	}, dstSvc, sc)
+ }
+ 
+ // tcpHandlerForServe returns a handler for a TCP connection to be served via
+@@ -659,10 +665,16 @@
+ 		Funnel:   f,
+ 		SrcAddr:  srcAddr,
+ 		DestPort: dport,
+-	}, "")
+-}
+-
+-func (b *LocalBackend) tcpHandlerForServeTCP(tcph ipn.TCPPortHandlerView, dport uint16, srcAddr netip.AddrPort, httpCtx *serveHTTPContext, forVIPService tailcfg.ServiceName) func(net.Conn) error {
++	}, "", sc)
++}
++
++func (b *LocalBackend) tcpHandlerForServeTCP(tcph ipn.TCPPortHandlerView, dport uint16, srcAddr netip.AddrPort, httpCtx *serveHTTPContext, forVIPService tailcfg.ServiceName, sc ipn.ServeConfigView) func(net.Conn) error {
++	b.mu.Lock()
++	approved := sc.Valid() && sc == b.serveConfig && sc == b.braillescaleApprovedServe
++	b.mu.Unlock()
++	if !approved {
++		return nil
++	}
+ 	if tcph.HTTPS() || tcph.HTTP() {
+ 		hs := &http.Server{
+ 			Handler: http.HandlerFunc(b.serveWebHandler),
+--- a/ipn/ipnlocal/fortest.go
++++ b/ipn/ipnlocal/fortest.go
+@@ -30,6 +30,14 @@
+ func (b *LocalBackend) ForTest() forTest {
+ 	testenv.AssertInTest()
+ 	return forTest{b}
++}
++
++// SetCurrentProfile installs a synthetic profile for backend integration
++// tests without performing a control-plane login. It grants no Serve approval.
++func (f forTest) SetCurrentProfile(profile ipn.LoginProfileView) {
++	f.b.mu.Lock()
++	defer f.b.mu.Unlock()
++	f.b.pm.currentProfile = profile
+ }
+ 
+ // HandleC2N calls [LocalBackend.handleC2N], for use by feature/ packages that
+--- /dev/null
++++ b/ipn/ipnlocal/braillescale_startup_test.go
+@@ -0,0 +1,77 @@
++package ipnlocal
++
++import (
++	"encoding/json"
++	"net/netip"
++	"testing"
++
++	"go4.org/mem"
++	"tailscale.com/ipn"
++	"tailscale.com/tailcfg"
++	"tailscale.com/types/netmap"
++)
++
++func TestBraillescalePersistedServeRequiresFreshApproval(t *testing.T) {
++	b := newTestBackend(t)
++	own := []netip.Addr{netip.MustParseAddr("100.150.151.151"), netip.MustParseAddr("fd7a:115c:a1e0::123")}
++	b.currentNode().SetNetMap(&netmap.NetworkMap{SelfNode: (&tailcfg.Node{
++		Addresses: []netip.Prefix{netip.PrefixFrom(own[0], 32), netip.PrefixFrom(own[1], 128)},
++	}).View()})
++	conf := &ipn.ServeConfig{TCP: map[uint16]*ipn.TCPPortHandler{
++		22: {TCPForward: "127.0.0.1:22"}, 445: {TCPForward: "127.0.0.1:1445"}, 873: {TCPForward: "127.0.0.1:1873"},
++	}}
++	data, err := json.Marshal(conf)
++	if err != nil {
++		t.Fatal(err)
++	}
++	key := ipn.ServeConfigKey(b.pm.CurrentProfile().ID())
++	if err := b.store.WriteState(key, data); err != nil {
++		t.Fatal(err)
++	}
++	reload := func() {
++		b.mu.Lock()
++		b.lastServeConfJSON = mem.B(nil)
++		b.reloadServeConfigLocked(b.pm.CurrentPrefs())
++		b.mu.Unlock()
++	}
++	src := netip.MustParseAddrPort("100.100.1.2:34567")
++	check := func(want bool) {
++		t.Helper()
++		if !b.ServeConfig().Valid() {
++			t.Fatal("saved config was not loaded")
++		}
++		for _, ip := range own {
++			for _, port := range []uint16{22, 445, 873} {
++				dst := netip.AddrPortFrom(ip, port)
++				handler, _ := b.TCPHandlerForDst(src, dst)
++				if (handler != nil) != want {
++					t.Errorf("%s handler=%v, want approved=%v", dst, handler != nil, want)
++				}
++			}
++		}
++	}
++	reload()
++	check(false)
++	if err := b.SetServeConfig(conf, "invalid-etag"); err == nil {
++		t.Fatal("stale ETag accepted")
++	}
++	check(false)
++	if err := b.SetServeConfig(conf, ""); err != nil {
++		t.Fatal(err)
++	}
++	check(true)
++	// Routine byte-identical netmap/prefs refresh uses the cached view and
++	// must not revoke a still-current approval.
++	b.mu.Lock()
++	b.reloadServeConfigLocked(b.pm.CurrentPrefs())
++	b.mu.Unlock()
++	check(true)
++	// A reload simulates restart/profile transition. It must invalidate prior
++	// process approval despite byte-identical persisted configuration.
++	reload()
++	check(false)
++	persisted, err := b.store.ReadState(key)
++	if err != nil || string(persisted) != string(data) {
++		t.Fatal("approval gate changed persistent configuration")
++	}
++}

@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+unset LD_PRELOAD BS_SETTINGS_HOOK
+root=/mnt/user/.owner-apps/braillescale/settings
+vendor="$root/SystemSettings.vendor"
+hook="$root/libbraillescale-settings.so"
+matches() { [ "$(sha256sum "$1" 2>/dev/null | awk '{print $1}')" = "$2" ]; }
+if matches "$vendor" @VENDOR_SHA256@ &&
+   matches /usr/lib/libBaseApp.so 6a4549e1891f451394d54c4c10383b311b6e253d77d7074f49e3443510b07f87 &&
+   matches /usr/lib/libhwcommon.so ed2af3491191ae88fe818d0387c5c8f8a8072b7a66d751e971e889b8c83f20f7 &&
+   matches "$hook" @HOOK_SHA256@; then
+    BS_SETTINGS_HOOK=1 LD_PRELOAD="$hook" exec "$vendor" "$@"
+fi
+# An unrecognized toolkit disables only the extension; retain vendor Settings.
+exec "$vendor" "$@"

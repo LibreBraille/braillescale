@@ -1,0 +1,41 @@
+{
+  "policy": "braillescale-netstack-default-deny-v2",
+  "patch_sha256": "45c8c76d856a234e52c67f14a6bd27f53ff5b869165ddd3d0506c6e9faf38a0b",
+  "files": [
+    {
+      "path": "wgengine/netstack/netstack.go",
+      "original_sha256": "2eafcead8f32d3b58755aa6982eedeebb0fd152439e1dd498edc152cc5751d1f",
+      "patched_sha256": "790367119237dba460e87653f49b6ead2518c9fb50f9bb900bbde573605cf528"
+    },
+    {
+      "path": "wgengine/netstack/netstack_test.go",
+      "original_sha256": "233c3896ea50e60f50d2222253d7191c958dd1a55d4d95c4e4b66c588948a98c",
+      "patched_sha256": "ffcd1f0f0688b0db85f696157605d0a7f780053aca84468101225b22d59b6df9"
+    },
+    {
+      "path": "wgengine/netstack/braillescale_policy_test.go",
+      "original_sha256": null,
+      "patched_sha256": "633a4ca24ef46294f48fec566c7c62a6280e3bae17e1d01f1eba233d0e7c2736"
+    },
+    {
+      "path": "ipn/ipnlocal/local.go",
+      "original_sha256": "a7d012ab96e412c6bced3dee5b7be3650dc050b5c33052722627b4778dd27f25",
+      "patched_sha256": "e00b74e909862e5ae2cdc024f7391b53f9716faf44813facc1172d435a02eefa"
+    },
+    {
+      "path": "ipn/ipnlocal/serve.go",
+      "original_sha256": "cf4e342524daa7522e17b1a16c2a08d413aee21f8781a374e32c0be926f8c908",
+      "patched_sha256": "0f89b7c240c9df699550d509f2b4356d1508ed8c2e0b1b9b3030f57846fc515e"
+    },
+    {
+      "path": "ipn/ipnlocal/fortest.go",
+      "original_sha256": "c6cd18619d86a88ce3dca76208348d20b0f24269712d0a4759c7f4aea8076c49",
+      "patched_sha256": "f03482da1b7b0ba742f87f1e2b6d338782f1be23b6054c0c4e6dbe6a02315e6a"
+    },
+    {
+      "path": "ipn/ipnlocal/braillescale_startup_test.go",
+      "original_sha256": null,
+      "patched_sha256": "f9b32d28f972b56ba5b75d8bcae2c6152e7be653282ee8e3d86cd371739f49c7"
+    }
+  ]
+}

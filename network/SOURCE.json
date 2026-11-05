@@ -1,0 +1,45 @@
+{
+  "name": "tailscale",
+  "version": "1.104.2",
+  "commit": "e26db7a5797683ec99ad1516c40b628c7f2dfd71",
+  "official_release": "https://github.com/tailscale/tailscale/releases/tag/v1.104.2",
+  "stable_index": "https://dl.tailscale.com/stable/",
+  "checked_utc": "2026-10-21",
+  "source": {
+    "url": "https://codeload.github.com/tailscale/tailscale/tar.gz/refs/tags/v1.104.2",
+    "sha256": "4c1c806e16507414a1459afcdc399f6a1323c21a1ac90f07bea0465fd8fd7e1d",
+    "license": "BSD-3-Clause"
+  },
+  "tag_object": "c3430f0d2b8a1d646ad3ae867e3470bac07f1fe0",
+  "tag_signature_note": "Official GitHub annotated tag contains SSH signature; GitHub verification reports false/unknown_key. No independent signature-verification claim. HTTPS official source + content hashes pinned.",
+  "go": {
+    "version": "1.27.3",
+    "url": "https://go.dev/dl/go1.27.3.linux-arm64.tar.gz",
+    "sha256": "a06e99309dbcbdca1a8ccd2282c3ee146e55930886e26b4f1193269587165f49",
+    "sha256_metadata": "https://go.dev/dl/?mode=json",
+    "license": "BSD-3-Clause",
+    "source_required_go": "1.27.3",
+    "upstream_custom_toolchain_rev": "7ef7b403648ac3a9481a6e88e8b894eff50b0167",
+    "note": "Build uses stock official Go1.27.3, not upstream custom tailscale.go1.27 branch. Minimum go.mod version satisfied; source feature behavior checked."
+  },
+  "build": {
+    "GOOS": "linux",
+    "GOARCH": "arm",
+    "GOARM": "7",
+    "CGO_ENABLED": "0",
+    "combined_cli": true,
+    "upx": false,
+    "strip": true,
+    "trimpath": true,
+    "go_buildvcs": false,
+    "go_module_integrity": "upstream go.sum plus sum.golang.org; readonly module graph"
+  },
+  "policy_patch": {
+    "name": "serve-only.patch",
+    "sha256": "45c8c76d856a234e52c67f14a6bd27f53ff5b869165ddd3d0506c6e9faf38a0b",
+    "manifest": "policy-manifest.json",
+    "marker": "braillescale-netstack-default-deny-v2",
+    "version_marker": "braillescale-serveonly2",
+    "reason": "Reject unhandled host loopback fallback and keep persisted Serve views inert until successful fresh authorized LocalAPI POST in current process."
+  }
+}

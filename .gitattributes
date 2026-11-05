@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Preserve verbatim, checksum-pinned upstream patch/notice formatting.
+network/serve-only.patch -whitespace
+network/licenses/** -whitespace

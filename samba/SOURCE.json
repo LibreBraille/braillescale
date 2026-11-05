@@ -1,0 +1,1679 @@
+{
+  "schema": 1,
+  "acquired_utc": "2026-10-21",
+  "samba": "4.23.10-r0",
+  "trust_bootstrap": "Official Alpine HTTPS alpine-keys-2.6-r0.apk; all keys SHA256 pinned; apk-tools verifies its bootstrap and every APK signature against these keys",
+  "repository": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/",
+  "key_sha256": {
+    "alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub": "9c102bcc376af1498d549b77bdbfa815ae86faa1d2d82f040e616b18ef2df2d4",
+    "alpine-devel@lists.alpinelinux.org-5243ef4b.rsa.pub": "ebf31683b56410ecc4c00acd9f6e2839e237a3b62b5ae7ef686705c7ba0396a9",
+    "alpine-devel@lists.alpinelinux.org-524d27bb.rsa.pub": "1bb2a846c0ea4ca9d0e7862f970863857fc33c32f5506098c636a62a726a847b",
+    "alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub": "12f899e55a7691225603d6fb3324940fc51cd7f133e7ead788663c2b7eecb00c",
+    "alpine-devel@lists.alpinelinux.org-58199dcc.rsa.pub": "73867d92083f2f8ab899a26ccda7ef63dfaa0032a938620eda605558958a8041",
+    "alpine-devel@lists.alpinelinux.org-58cbb476.rsa.pub": "9a4cd858d9710963848e6d5f555325dc199d1c952b01cf6e64da2c15deedbd97",
+    "alpine-devel@lists.alpinelinux.org-58e4f17d.rsa.pub": "780b3ed41786772cbc7b68136546fa3f897f28a23b30c72dde6225319c44cfff",
+    "alpine-devel@lists.alpinelinux.org-5e69ca50.rsa.pub": "59c01c57b446633249f67c04b115dd6787f4378f183dff2bbf65406df93f176d",
+    "alpine-devel@lists.alpinelinux.org-60ac2099.rsa.pub": "db0b49163f07ffba64a5ca198bcf1688610b0bd1f0d8d5afeaf78559d73f2278",
+    "alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub": "207e4696d3c05f7cb05966aee557307151f1f00217af4143c1bcaf33b8df733f",
+    "alpine-devel@lists.alpinelinux.org-61666e3f.rsa.pub": "128d34d4aec39b0daedea8163cd8dc24dff36fd3d848630ab97eeb1d3084bbb3",
+    "alpine-devel@lists.alpinelinux.org-616a9724.rsa.pub": "10877cce0a935e46ad88cb79e174a2491680508eccda08e92bf04fb9bf37fbc1",
+    "alpine-devel@lists.alpinelinux.org-616abc23.rsa.pub": "4a095a9daca86da496a3cd9adcd95ee2197fdbeb84638656d469f05a4d740751",
+    "alpine-devel@lists.alpinelinux.org-616ac3bc.rsa.pub": "0caf5662fde45616d88cfd7021b7bda269a2fcaf311e51c48945a967a609ec0b",
+    "alpine-devel@lists.alpinelinux.org-616adfeb.rsa.pub": "ebe717d228555aa58133c202314a451f81e71f174781fd7ff8d8970d6cfa60da",
+    "alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub": "d11f6b21c61b4274e182eb888883a8ba8acdbf820dcc7a6d82a7d9fc2fd2836d",
+    "alpine-devel@lists.alpinelinux.org-616db30d.rsa.pub": "40a216cbd163f22e5f16a9e0929de7cde221b9cbae8e36aa368b1e128afe0a31",
+    "alpine-devel@lists.alpinelinux.org-66ba20fe.rsa.pub": "7cf4cb8314e6ccc985b0d7f1aa0c6e0a81e3588f69a41f383af7a63d1ba61793"
+  },
+  "packages": [
+    {
+      "filename": "acl-2.3.2-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/acl-2.3.2-r1.apk",
+      "sha256": "4cbe1d491da309f925342cb7f391819bef94a808923a7f7913beeafda64ebf77",
+      "name": "acl",
+      "version": "2.3.2-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later AND GPL-2.0-or-later"
+      ],
+      "origin": [
+        "acl"
+      ],
+      "source_commit": [
+        "0824e5bc4c0d1fb9aac2f133a4c0a92f1f0bb5b4"
+      ],
+      "builddate": [
+        "1726658779"
+      ],
+      "depends": [
+        "so:libacl.so.1",
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "acl-libs-2.3.2-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/acl-libs-2.3.2-r1.apk",
+      "sha256": "7eb1c1736aef74d0cae94215dd676476f8985cd5c5be046beb9778d757dedc3a",
+      "name": "acl-libs",
+      "version": "2.3.2-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later AND GPL-2.0-or-later"
+      ],
+      "origin": [
+        "acl"
+      ],
+      "source_commit": [
+        "0824e5bc4c0d1fb9aac2f133a4c0a92f1f0bb5b4"
+      ],
+      "builddate": [
+        "1726658779"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "alpine-keys-2.6-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/alpine-keys-2.6-r0.apk",
+      "sha256": "ede650e6976aa330374ff6c0cd7cf6ddd3192194d6a97915191c87aec51de44f",
+      "name": "alpine-keys",
+      "version": "2.6-r0",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "alpine-keys"
+      ],
+      "source_commit": [
+        "b9f23becced4d7b3ccc0fa0f28530243ccd314a0"
+      ],
+      "builddate": [
+        "1758215632"
+      ],
+      "depends": []
+    },
+    {
+      "filename": "apk-tools-static-3.0.8-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/apk-tools-static-3.0.8-r0.apk",
+      "sha256": "7e86f8258f3a97ea1c279105950ebf6c9af960891eb499f731b7e5f0af26ff63",
+      "name": "apk-tools-static",
+      "version": "3.0.8-r0",
+      "arch": "aarch64",
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "origin": [
+        "apk-tools"
+      ],
+      "source_commit": [
+        "4588b452722bd4800efdc6cce4f6e980e02a997f"
+      ],
+      "builddate": [
+        "1788243861"
+      ],
+      "depends": []
+    },
+    {
+      "filename": "avahi-libs-0.9_rc5-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/avahi-libs-0.9_rc5-r1.apk",
+      "sha256": "1ae4cdc9f0391ef370543f073d13cbf9eb5eabca5d31c345029e48b476183102",
+      "name": "avahi-libs",
+      "version": "0.9_rc5-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "avahi"
+      ],
+      "source_commit": [
+        "fdb628568057331315a9a342e46e5dd1371ed4a0"
+      ],
+      "builddate": [
+        "1792065367"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libdbus-1.so.3",
+        "so:libintl.so.8"
+      ]
+    },
+    {
+      "filename": "brotli-libs-1.2.0-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/brotli-libs-1.2.0-r1.apk",
+      "sha256": "516d0247af458a8135576924ef6b7fd59386d373507c1b04514c95d5ff2e6f92",
+      "name": "brotli-libs",
+      "version": "1.2.0-r1",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "brotli"
+      ],
+      "source_commit": [
+        "1ee249c9da168084b1c6c9f7488bdffa2ac33c84"
+      ],
+      "builddate": [
+        "1774640349"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "busybox-1.38.0-r7.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/busybox-1.38.0-r7.apk",
+      "sha256": "e5e13aed71dfe4b94fa4f3ec5c3affd529f06c228d0de3cf78da84422d7c0daa",
+      "name": "busybox",
+      "version": "1.38.0-r7",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "source_commit": [
+        "768a1e8764c8ddda36995c2a4ba8ab9a9c78ef91"
+      ],
+      "builddate": [
+        "1790102503"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "busybox-binsh-1.38.0-r7.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/busybox-binsh-1.38.0-r7.apk",
+      "sha256": "dc9a868d7957f7b84604e300f0b804d0f56955f5dbaafd6a8f551301e70b7269",
+      "name": "busybox-binsh",
+      "version": "1.38.0-r7",
+      "arch": "noarch",
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "source_commit": [
+        "768a1e8764c8ddda36995c2a4ba8ab9a9c78ef91"
+      ],
+      "builddate": [
+        "1790102503"
+      ],
+      "depends": [
+        "busybox=1.38.0-r7"
+      ]
+    },
+    {
+      "filename": "cups-libs-2.4.20-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/cups-libs-2.4.20-r0.apk",
+      "sha256": "a72662f199438d85e7b3faaa175d77dad4479ddb5125b19b7c2f6cf8ef59b677",
+      "name": "cups-libs",
+      "version": "2.4.20-r0",
+      "arch": "armv7",
+      "license": [
+        "Apache-2.0"
+      ],
+      "origin": [
+        "cups"
+      ],
+      "source_commit": [
+        "a995dd94b422901b284bcd0fc7b5dc296769090a"
+      ],
+      "builddate": [
+        "1791291993"
+      ],
+      "depends": [
+        "so:libavahi-client.so.3",
+        "so:libavahi-common.so.3",
+        "so:libc.musl-armv7.so.1",
+        "so:libgnutls.so.30",
+        "so:libz.so.1"
+      ]
+    },
+    {
+      "filename": "dbus-libs-1.16.2-r4.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/dbus-libs-1.16.2-r4.apk",
+      "sha256": "90472a24d6b1f71636d8f5ee52ab990e5a413d89833faff2b49d0c18cfa6f83d",
+      "name": "dbus-libs",
+      "version": "1.16.2-r4",
+      "arch": "armv7",
+      "license": [
+        "AFL-2.1 OR GPL-2.0-or-later"
+      ],
+      "origin": [
+        "dbus"
+      ],
+      "source_commit": [
+        "0d449a75166f997151ca7b645da4012b8d3df610"
+      ],
+      "builddate": [
+        "1791298934"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "gdbm-1.26-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/gdbm-1.26-r0.apk",
+      "sha256": "87a68d39f6f4be8a5478d05031aeb6162790de628918ee07c437ea3ad95f106d",
+      "name": "gdbm",
+      "version": "1.26-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later"
+      ],
+      "origin": [
+        "gdbm"
+      ],
+      "source_commit": [
+        "1ea03990396db618edfcc8a9a0bc6b72662bac8f"
+      ],
+      "builddate": [
+        "1753888742"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "gmp-6.3.0-r4.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/gmp-6.3.0-r4.apk",
+      "sha256": "0f74879fffef39c48ec4182f9d0c459719d90951696ac53fd70d6a89dd23bc0f",
+      "name": "gmp",
+      "version": "6.3.0-r4",
+      "arch": "armv7",
+      "license": [
+        "LGPL-3.0-or-later OR GPL-2.0-or-later"
+      ],
+      "origin": [
+        "gmp"
+      ],
+      "source_commit": [
+        "8bfc27fafbf6c27761b150c571c3075a5a3db0de"
+      ],
+      "builddate": [
+        "1750798243"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "gnutls-3.8.13-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/gnutls-3.8.13-r0.apk",
+      "sha256": "c2e319fa6f1291a441162f897a5a5ed27b549052ea51cd69fcd024e73909ec32",
+      "name": "gnutls",
+      "version": "3.8.13-r0",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "gnutls"
+      ],
+      "source_commit": [
+        "c09f2e94a4b0b4077da49683cf0faa09ed63fb5b"
+      ],
+      "builddate": [
+        "1777563056"
+      ],
+      "depends": [
+        "so:libbrotlidec.so.1",
+        "so:libbrotlienc.so.1",
+        "so:libc.musl-armv7.so.1",
+        "so:libgmp.so.10",
+        "so:libhogweed.so.6",
+        "so:libidn2.so.0",
+        "so:libnettle.so.8",
+        "so:libp11-kit.so.0",
+        "so:libtasn1.so.6",
+        "so:libunistring.so.5",
+        "so:libz.so.1",
+        "so:libzstd.so.1"
+      ]
+    },
+    {
+      "filename": "icu-data-en-78.1-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/icu-data-en-78.1-r0.apk",
+      "sha256": "fd57cb65ac2f8e5a96d412da63a598de7a95cc897304979600b3b5fefdf26016",
+      "name": "icu-data-en",
+      "version": "78.1-r0",
+      "arch": "noarch",
+      "license": [
+        "ICU"
+      ],
+      "origin": [
+        "icu"
+      ],
+      "source_commit": [
+        "6755fdb21483ba250d374c3244f0f48bc63447e2"
+      ],
+      "builddate": [
+        "1768294069"
+      ],
+      "depends": [
+        "/bin/sh"
+      ]
+    },
+    {
+      "filename": "icu-libs-78.1-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/icu-libs-78.1-r0.apk",
+      "sha256": "caeefdd61ed4f4bea911a946ca9778d20dff35da3c8786cd524dd00b9c8cb213",
+      "name": "icu-libs",
+      "version": "78.1-r0",
+      "arch": "armv7",
+      "license": [
+        "ICU"
+      ],
+      "origin": [
+        "icu"
+      ],
+      "source_commit": [
+        "6755fdb21483ba250d374c3244f0f48bc63447e2"
+      ],
+      "builddate": [
+        "1768294069"
+      ],
+      "depends": [
+        "icu-data=78.1-r0",
+        "so:libc.musl-armv7.so.1",
+        "so:libgcc_s.so.1",
+        "so:libstdc++.so.6"
+      ]
+    },
+    {
+      "filename": "jansson-2.15.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/jansson-2.15.0-r0.apk",
+      "sha256": "a2546c9647a4b46ebb52d82c0a0d94b6c65a0794bae63874bba0ee5d452c2df4",
+      "name": "jansson",
+      "version": "2.15.0-r0",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "jansson"
+      ],
+      "source_commit": [
+        "88919740865a31680e7f1c4cb568dfd7a87e9f08"
+      ],
+      "builddate": [
+        "1769436749"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "ldb-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/ldb-4.23.10-r0.apk",
+      "sha256": "b742319be2895e079fca01d4730265ecf7bd0813a220369a176b5588fdbf4790",
+      "name": "ldb",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-util-libs=4.23.10-r0",
+        "so:libc.musl-armv7.so.1",
+        "so:libreplace-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtdb.so.1",
+        "so:libtevent.so.0"
+      ]
+    },
+    {
+      "filename": "libauth-samba-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libauth-samba-4.23.10-r0.apk",
+      "sha256": "4cdfa8d01d08e82ed4b0f30e83a985bd96be19e3858e30b39d1648f709099cf7",
+      "name": "libauth-samba",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-libs=4.23.10-r0",
+        "samba-util-libs=4.23.10-r0",
+        "libwbclient=4.23.10-r0",
+        "so:libMESSAGING-private-samba.so",
+        "so:libc.musl-armv7.so.1",
+        "so:libcliauth-private-samba.so",
+        "so:libcommon-auth-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgensec-private-samba.so",
+        "so:libgse-private-samba.so",
+        "so:liblibcli-lsa3-private-samba.so",
+        "so:liblibcli-netlogon3-private-samba.so",
+        "so:libndr-krb5pac.so.0",
+        "so:libndr.so.6",
+        "so:libpam.so.0",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-credentials.so.1",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-errors.so.1",
+        "so:libsamba-hostconfig.so.0",
+        "so:libsamba-modules-private-samba.so",
+        "so:libsamba-passdb.so.0",
+        "so:libsamba-security-private-samba.so",
+        "so:libsamba-sockets-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsamba3-util-private-samba.so",
+        "so:libsamdb.so.0",
+        "so:libsecrets3-private-samba.so",
+        "so:libsmbconf.so.0",
+        "so:libsmbd-shim-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtdb.so.1",
+        "so:libtevent-util.so.0",
+        "so:libtevent.so.0",
+        "so:libutil-tdb-private-samba.so",
+        "so:libwbclient.so.0"
+      ]
+    },
+    {
+      "filename": "libcap2-2.78-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libcap2-2.78-r1.apk",
+      "sha256": "bde8e809274d206f829c673066770d802f7f474135fbec23f21668d5dc62086a",
+      "name": "libcap2",
+      "version": "2.78-r1",
+      "arch": "armv7",
+      "license": [
+        "BSD-3-Clause OR GPL-2.0-only"
+      ],
+      "origin": [
+        "libcap"
+      ],
+      "source_commit": [
+        "7daca2f1f7480ef116712b7763095bc5b2937838"
+      ],
+      "builddate": [
+        "1791826100"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libcrypto3-3.5.9-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libcrypto3-3.5.9-r0.apk",
+      "sha256": "594b3e9eff989fe7787bf304b609dc9c3f0e016017d36faee2dcd97a794668c3",
+      "name": "libcrypto3",
+      "version": "3.5.9-r0",
+      "arch": "armv7",
+      "license": [
+        "Apache-2.0"
+      ],
+      "origin": [
+        "openssl"
+      ],
+      "source_commit": [
+        "5ebc3527f96ca84caf382abd7f37d4009110e57d"
+      ],
+      "builddate": [
+        "1790752142"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libffi-3.8.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libffi-3.8.0-r0.apk",
+      "sha256": "44251bbcfbd136ebdd80ac5dac530ef50d945658a79bdab22665b5a6bce145e9",
+      "name": "libffi",
+      "version": "3.8.0-r0",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "libffi"
+      ],
+      "source_commit": [
+        "58a77443f37614ab608c580baf2b7f898184bec9"
+      ],
+      "builddate": [
+        "1787932895"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libgcc_s.so.1"
+      ]
+    },
+    {
+      "filename": "libgcc-15.2.0-r9.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libgcc-15.2.0-r9.apk",
+      "sha256": "0c27ef422d18e6b7c81da589846cba163177b32d286ba0071ca01f08efb9768c",
+      "name": "libgcc",
+      "version": "15.2.0-r9",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-or-later AND LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "gcc"
+      ],
+      "source_commit": [
+        "21530a8b7b00b34c648a6b3744d461f32203a885"
+      ],
+      "builddate": [
+        "1787268632"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libidn2-2.3.8-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libidn2-2.3.8-r0.apk",
+      "sha256": "63684ff676009069699b8c0fc83cdc57f20f33c7ef0ebea90beb887699caf1c8",
+      "name": "libidn2",
+      "version": "2.3.8-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-or-later OR LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "libidn2"
+      ],
+      "source_commit": [
+        "8240e09aa2fdd8f9979b2016be082273965aff0c"
+      ],
+      "builddate": [
+        "1751290607"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libunistring.so.5"
+      ]
+    },
+    {
+      "filename": "libintl-1.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libintl-1.0-r0.apk",
+      "sha256": "4481c7e32ae68c9520d0d11b3478ed398c1dea008c8ed280441ddae7b4c7caf3",
+      "name": "libintl",
+      "version": "1.0-r0",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "gettext"
+      ],
+      "source_commit": [
+        "a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391"
+      ],
+      "builddate": [
+        "1776548958"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libldap-2.6.15-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libldap-2.6.15-r0.apk",
+      "sha256": "0b43664d4c59099a0dec20ef6abc8199ca9282d3aec9c4a433d9e924016c0031",
+      "name": "libldap",
+      "version": "2.6.15-r0",
+      "arch": "armv7",
+      "license": [
+        "OLDAP-2.8"
+      ],
+      "origin": [
+        "openldap"
+      ],
+      "source_commit": [
+        "6ad358ae099e92d5c59fb8463b6b5e0ae58fd70f"
+      ],
+      "builddate": [
+        "1790329024"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libcrypto.so.3",
+        "so:libsasl2.so.3",
+        "so:libssl.so.3"
+      ]
+    },
+    {
+      "filename": "libncursesw-6.6_p20260822-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libncursesw-6.6_p20260822-r0.apk",
+      "sha256": "6ee27bb3f9364bddbc521293a041a82862a70cdadb249b5780b8667ca9090cac",
+      "name": "libncursesw",
+      "version": "6.6_p20260822-r0",
+      "arch": "armv7",
+      "license": [
+        "X11"
+      ],
+      "origin": [
+        "ncurses"
+      ],
+      "source_commit": [
+        "6e2a3aef9dfb4a7d82e29b9418cf7d3a68835b52"
+      ],
+      "builddate": [
+        "1787996417"
+      ],
+      "depends": [
+        "ncurses-terminfo-base=6.6_p20260822-r0",
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libsasl-2.1.28-r9.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libsasl-2.1.28-r9.apk",
+      "sha256": "da57d2ef7f823995c4ab48bdb566d2fcae9d2620a167e67dfea4035cf35249dc",
+      "name": "libsasl",
+      "version": "2.1.28-r9",
+      "arch": "armv7",
+      "license": [
+        "BSD-3-Clause-Attribution AND BSD-4-Clause"
+      ],
+      "origin": [
+        "cyrus-sasl"
+      ],
+      "source_commit": [
+        "fac808c0fddf93e8980ec1f55972e6f69b78ba6f"
+      ],
+      "builddate": [
+        "1753849934"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libgdbm.so.6"
+      ]
+    },
+    {
+      "filename": "libssl3-3.5.9-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libssl3-3.5.9-r0.apk",
+      "sha256": "de221631252d09b2540d3001c922b046e0ae5154bd3024674b74013f891eaf0a",
+      "name": "libssl3",
+      "version": "3.5.9-r0",
+      "arch": "armv7",
+      "license": [
+        "Apache-2.0"
+      ],
+      "origin": [
+        "openssl"
+      ],
+      "source_commit": [
+        "5ebc3527f96ca84caf382abd7f37d4009110e57d"
+      ],
+      "builddate": [
+        "1790752142"
+      ],
+      "depends": [
+        "libcrypto3=3.5.9-r0",
+        "so:libc.musl-armv7.so.1",
+        "so:libcrypto.so.3"
+      ]
+    },
+    {
+      "filename": "libstdc++-15.2.0-r9.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libstdc++-15.2.0-r9.apk",
+      "sha256": "a5df52be28d961b7a6cbd8cf05132f9eaa62ab61ce27c0bcd2bc929a8c770fa6",
+      "name": "libstdc++",
+      "version": "15.2.0-r9",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-or-later AND LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "gcc"
+      ],
+      "source_commit": [
+        "21530a8b7b00b34c648a6b3744d461f32203a885"
+      ],
+      "builddate": [
+        "1787268632"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libgcc_s.so.1"
+      ]
+    },
+    {
+      "filename": "libtasn1-4.21.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libtasn1-4.21.0-r0.apk",
+      "sha256": "61a9d236b15de4cde58259fd50d4410a063bb74b25e1e1549476504716c0d671",
+      "name": "libtasn1",
+      "version": "4.21.0-r0",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later"
+      ],
+      "origin": [
+        "libtasn1"
+      ],
+      "source_commit": [
+        "771f180774aa0d9d3783d7f4eb9e3788c615658b"
+      ],
+      "builddate": [
+        "1767940088"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libunistring-1.4.2-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libunistring-1.4.2-r0.apk",
+      "sha256": "b128733de35b7de3cec8458aa5f84bc7635e8f671c5c3758db4ddf70f8f2deb7",
+      "name": "libunistring",
+      "version": "1.4.2-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-or-later OR LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "libunistring"
+      ],
+      "source_commit": [
+        "30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c"
+      ],
+      "builddate": [
+        "1776358990"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "liburing-2.15-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/liburing-2.15-r0.apk",
+      "sha256": "be0b5d9c58d68619a116c1df9bcb8dbe54cb124aa1dbfe6fcb3495acc5a16bd9",
+      "name": "liburing",
+      "version": "2.15-r0",
+      "arch": "armv7",
+      "license": [
+        "LGPL-2.1-or-later OR MIT"
+      ],
+      "origin": [
+        "liburing"
+      ],
+      "source_commit": [
+        "7344d017446e17dc6925a188d5ccfedf8f4f4edd"
+      ],
+      "builddate": [
+        "1782827498"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "libwbclient-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/libwbclient-4.23.10-r0.apk",
+      "sha256": "58a6802c53c068bed5f53cbc680d73ea1375a90313f111671bbdd5f726adfc10",
+      "name": "libwbclient",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "linux-pam-1.7.1-r4.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/linux-pam-1.7.1-r4.apk",
+      "sha256": "487510aa7811ee6f510ccfae41f6e9a9c9f3d1014652896291cfb8bce3ca1bec",
+      "name": "linux-pam",
+      "version": "1.7.1-r4",
+      "arch": "armv7",
+      "license": [
+        "BSD-3-Clause"
+      ],
+      "origin": [
+        "linux-pam"
+      ],
+      "source_commit": [
+        "f3734bec196117b7972c32545594f3ab3a53a111"
+      ],
+      "builddate": [
+        "1791298934"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libutmps.so.0.1"
+      ]
+    },
+    {
+      "filename": "musl-1.2.6-r6.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/musl-1.2.6-r6.apk",
+      "sha256": "1cef933b1e5738fd615ffb00d8629fd4fa5902cf588743a52b320c728262351f",
+      "name": "musl",
+      "version": "1.2.6-r6",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "musl"
+      ],
+      "source_commit": [
+        "6a9a5fe7d82a10358a59391e4117cc9aeefcb690"
+      ],
+      "builddate": [
+        "1792597623"
+      ],
+      "depends": []
+    },
+    {
+      "filename": "ncurses-terminfo-base-6.6_p20260822-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/ncurses-terminfo-base-6.6_p20260822-r0.apk",
+      "sha256": "c780b9badb5fb1120dafe6149c3299d02737e94566c10254a26ab46ee1248eba",
+      "name": "ncurses-terminfo-base",
+      "version": "6.6_p20260822-r0",
+      "arch": "noarch",
+      "license": [
+        "X11"
+      ],
+      "origin": [
+        "ncurses"
+      ],
+      "source_commit": [
+        "6e2a3aef9dfb4a7d82e29b9418cf7d3a68835b52"
+      ],
+      "builddate": [
+        "1787996417"
+      ],
+      "depends": []
+    },
+    {
+      "filename": "nettle-3.10.2-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/nettle-3.10.2-r0.apk",
+      "sha256": "0b6b1419ecff52442c0c0280fa8bbe6b6ec18888096b3fe747d88372e43d0094",
+      "name": "nettle",
+      "version": "3.10.2-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-or-later OR LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "nettle"
+      ],
+      "source_commit": [
+        "bf898e6d067c1c0ecc0f5ff39c79fc893399acd8"
+      ],
+      "builddate": [
+        "1753179968"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libgmp.so.10"
+      ]
+    },
+    {
+      "filename": "p11-kit-0.26.2-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/p11-kit-0.26.2-r1.apk",
+      "sha256": "7e2ca9db870d7938e2911d990b0009d40939e3c2a17bfa472e16a26f02a39238",
+      "name": "p11-kit",
+      "version": "0.26.2-r1",
+      "arch": "armv7",
+      "license": [
+        "BSD-3-Clause"
+      ],
+      "origin": [
+        "p11-kit"
+      ],
+      "source_commit": [
+        "ee64d9bdc216cf3813c7d3807aedb83f22e4455b"
+      ],
+      "builddate": [
+        "1782380612"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libffi.so.8",
+        "so:libtasn1.so.6"
+      ]
+    },
+    {
+      "filename": "popt-1.19-r4.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/popt-1.19-r4.apk",
+      "sha256": "6d158434e9edf7cfe42cbd89b80a7385c27e39cc80d3486c01883d7e1dd2949d",
+      "name": "popt",
+      "version": "1.19-r4",
+      "arch": "armv7",
+      "license": [
+        "MIT"
+      ],
+      "origin": [
+        "popt"
+      ],
+      "source_commit": [
+        "d3abe30d43524bed75a29a3006e703ab51836548"
+      ],
+      "builddate": [
+        "1726658779"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "readline-8.3.3-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/readline-8.3.3-r1.apk",
+      "sha256": "8822d84c83085ebb370590a9c4c4ae4b26070d166e969a0e44c44fede8bbffd8",
+      "name": "readline",
+      "version": "8.3.3-r1",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later"
+      ],
+      "origin": [
+        "readline"
+      ],
+      "source_commit": [
+        "a854c03acdac188901fb012f7acbee70a36e8041"
+      ],
+      "builddate": [
+        "1769144791"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libncursesw.so.6"
+      ]
+    },
+    {
+      "filename": "samba-client-libs-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-client-libs-4.23.10-r0.apk",
+      "sha256": "a526eb02849040e50211b82e6736108c53a23e0b7a80a361373295e0494b2350",
+      "name": "samba-client-libs",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-libs=4.23.10-r0",
+        "samba-util-libs=4.23.10-r0",
+        "ldb=4.23.10-r0",
+        "libauth-samba=4.23.10-r0",
+        "so:libMESSAGING-SEND-private-samba.so",
+        "so:libMESSAGING-private-samba.so",
+        "so:libaddns-private-samba.so",
+        "so:libads-private-samba.so",
+        "so:libasn1util-private-samba.so",
+        "so:libauth-private-samba.so",
+        "so:libauthkrb5-private-samba.so",
+        "so:libc.musl-armv7.so.1",
+        "so:libcli-cldap-private-samba.so",
+        "so:libcli-ldap-common-private-samba.so",
+        "so:libcli-nbt-private-samba.so",
+        "so:libcli-smb-common-private-samba.so",
+        "so:libcli-spoolss-private-samba.so",
+        "so:libcliauth-private-samba.so",
+        "so:libclidns-private-samba.so",
+        "so:libcommon-auth-private-samba.so",
+        "so:libdcerpc-binding.so.0",
+        "so:libdcerpc-pkt-auth-private-samba.so",
+        "so:libdcerpc-samba-private-samba.so",
+        "so:libflag-mapping-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgensec-private-samba.so",
+        "so:libgnutls.so.30",
+        "so:libgse-private-samba.so",
+        "so:libinterfaces-private-samba.so",
+        "so:libldb.so.2",
+        "so:libldbsamba-private-samba.so",
+        "so:liblibsmb-private-samba.so",
+        "so:libndr-nbt.so.0",
+        "so:libndr-samba-private-samba.so",
+        "so:libndr-standard.so.0",
+        "so:libndr.so.6",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-credentials.so.1",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-errors.so.1",
+        "so:libsamba-hostconfig.so.0",
+        "so:libsamba-modules-private-samba.so",
+        "so:libsamba-passdb.so.0",
+        "so:libsamba-security-private-samba.so",
+        "so:libsamba-sockets-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsamba3-util-private-samba.so",
+        "so:libsamdb-common-private-samba.so",
+        "so:libsamdb.so.0",
+        "so:libsmbconf.so.0",
+        "so:libsocket-blocking-private-samba.so",
+        "so:libsys-rw-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtasn1.so.6",
+        "so:libtevent-util.so.0",
+        "so:libtevent.so.0",
+        "so:libutil-reg-private-samba.so"
+      ]
+    },
+    {
+      "filename": "samba-common-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-common-4.23.10-r0.apk",
+      "sha256": "f9ce2d8cdeee1223831f6c4a8260a803bf8ce7876fa1afe0991555742d43e8a8",
+      "name": "samba-common",
+      "version": "4.23.10-r0",
+      "arch": "noarch",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": []
+    },
+    {
+      "filename": "samba-common-server-libs-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-common-server-libs-4.23.10-r0.apk",
+      "sha256": "3c060497104cf495d1e446dc2ee7eba21c3e5bb6e0606effb5c8694c15ac7f10",
+      "name": "samba-common-server-libs",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-libs=4.23.10-r0",
+        "samba-util-libs=4.23.10-r0",
+        "ldb=4.23.10-r0",
+        "libauth-samba=4.23.10-r0",
+        "so:libCHARSET3-private-samba.so",
+        "so:libacl.so.1",
+        "so:libads-private-samba.so",
+        "so:libasn1util-private-samba.so",
+        "so:libauth-private-samba.so",
+        "so:libauthkrb5-private-samba.so",
+        "so:libavahi-client.so.3",
+        "so:libavahi-common.so.3",
+        "so:libc.musl-armv7.so.1",
+        "so:libcli-smb-common-private-samba.so",
+        "so:libcli-spoolss-private-samba.so",
+        "so:libcliauth-private-samba.so",
+        "so:libcom-err-private-samba.so",
+        "so:libcommon-auth-private-samba.so",
+        "so:libdbwrap-private-samba.so",
+        "so:libdcerpc-binding.so.0",
+        "so:libdcerpc-pkt-auth-private-samba.so",
+        "so:libdcerpc-samba-private-samba.so",
+        "so:libflag-mapping-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgensec-private-samba.so",
+        "so:libgnutls.so.30",
+        "so:libgse-private-samba.so",
+        "so:libkrb5-private-samba.so",
+        "so:libkrb5samba-private-samba.so",
+        "so:liblber.so.2",
+        "so:libldap.so.2",
+        "so:libldb.so.2",
+        "so:liblibcli-lsa3-private-samba.so",
+        "so:liblibcli-netlogon3-private-samba.so",
+        "so:liblibsmb-private-samba.so",
+        "so:libmessages-dgm-private-samba.so",
+        "so:libmsrpc3-private-samba.so",
+        "so:libndr-samba-private-samba.so",
+        "so:libndr-samba4-private-samba.so",
+        "so:libndr-standard.so.0",
+        "so:libndr.so.6",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-cluster-support-private-samba.so",
+        "so:libsamba-credentials.so.1",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-errors.so.1",
+        "so:libsamba-hostconfig.so.0",
+        "so:libsamba-modules-private-samba.so",
+        "so:libsamba-passdb.so.0",
+        "so:libsamba-security-private-samba.so",
+        "so:libsamba-sockets-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsamba3-util-private-samba.so",
+        "so:libsamdb-common-private-samba.so",
+        "so:libsecrets3-private-samba.so",
+        "so:libserver-id-db-private-samba.so",
+        "so:libsmbconf.so.0",
+        "so:libsmbd-shim-private-samba.so",
+        "so:libsmbldap.so.2",
+        "so:libsocket-blocking-private-samba.so",
+        "so:libsys-rw-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtdb-wrap-private-samba.so",
+        "so:libtdb.so.1",
+        "so:libtevent-util.so.0",
+        "so:libtevent.so.0",
+        "so:libtime-basic-private-samba.so",
+        "so:libutil-reg-private-samba.so",
+        "so:libutil-setid-private-samba.so",
+        "so:libutil-tdb-private-samba.so"
+      ]
+    },
+    {
+      "filename": "samba-common-tools-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-common-tools-4.23.10-r0.apk",
+      "sha256": "59b124bfa1a36a022b51ed8354a69088edf6c95158e339b89c4ceb3331f573c5",
+      "name": "samba-common-tools",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-client-libs=4.23.10-r0",
+        "samba-common-server-libs=4.23.10-r0",
+        "samba-libs=4.23.10-r0",
+        "samba-util-libs=4.23.10-r0",
+        "libauth-samba=4.23.10-r0",
+        "libwbclient=4.23.10-r0",
+        "so:libCHARSET3-private-samba.so",
+        "so:libaddns-private-samba.so",
+        "so:libads-private-samba.so",
+        "so:libauth-private-samba.so",
+        "so:libc.musl-armv7.so.1",
+        "so:libcli-smb-common-private-samba.so",
+        "so:libcli-spoolss-private-samba.so",
+        "so:libcliauth-private-samba.so",
+        "so:libcmdline-contexts-private-samba.so",
+        "so:libcmdline-private-samba.so",
+        "so:libcom-err-private-samba.so",
+        "so:libcommon-auth-private-samba.so",
+        "so:libdbwrap-private-samba.so",
+        "so:libdcerpc-binding.so.0",
+        "so:libdcerpc-samba-private-samba.so",
+        "so:libflag-mapping-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgensec-private-samba.so",
+        "so:libgnutls.so.30",
+        "so:libgpo-private-samba.so",
+        "so:libgse-private-samba.so",
+        "so:libjansson.so.4",
+        "so:libkrb5-private-samba.so",
+        "so:libkrb5samba-private-samba.so",
+        "so:libldap.so.2",
+        "so:liblibcli-lsa3-private-samba.so",
+        "so:liblibsmb-private-samba.so",
+        "so:libmsrpc3-private-samba.so",
+        "so:libndr-krb5pac.so.0",
+        "so:libndr-samba-private-samba.so",
+        "so:libndr-standard.so.0",
+        "so:libndr.so.6",
+        "so:libnetapi.so.1",
+        "so:libpopt.so.0",
+        "so:libprinting-migrate-private-samba.so",
+        "so:libreadline.so.8",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-credentials.so.1",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-errors.so.1",
+        "so:libsamba-hostconfig.so.0",
+        "so:libsamba-modules-private-samba.so",
+        "so:libsamba-passdb.so.0",
+        "so:libsamba-security-private-samba.so",
+        "so:libsamba-sockets-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsamba3-util-private-samba.so",
+        "so:libsamdb.so.0",
+        "so:libsecrets3-private-samba.so",
+        "so:libserver-id-db-private-samba.so",
+        "so:libserver-role-private-samba.so",
+        "so:libsmbconf.so.0",
+        "so:libsmbd-base-private-samba.so",
+        "so:libsmbd-shim-private-samba.so",
+        "so:libsmbldap.so.2",
+        "so:libtalloc.so.2",
+        "so:libtdb.so.1",
+        "so:libtevent-util.so.0",
+        "so:libtevent.so.0",
+        "so:libtime-basic-private-samba.so",
+        "so:libutil-reg-private-samba.so",
+        "so:libutil-tdb-private-samba.so",
+        "so:libwbclient.so.0"
+      ]
+    },
+    {
+      "filename": "samba-libs-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-libs-4.23.10-r0.apk",
+      "sha256": "48adbfd852efd20d021d414fabb5e4496ded11e1857f0e7023c4ee39d56635eb",
+      "name": "samba-libs",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-util-libs=4.23.10-r0",
+        "ldb=4.23.10-r0",
+        "libwbclient=4.23.10-r0",
+        "so:libc.musl-armv7.so.1",
+        "so:libcap.so.2",
+        "so:libcli-ldap-private-samba.so",
+        "so:libcom-err-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgnutls.so.30",
+        "so:libiov-buf-private-samba.so",
+        "so:libjansson.so.4",
+        "so:liblber.so.2",
+        "so:libldap.so.2",
+        "so:libldb.so.2",
+        "so:libpopt.so.0",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsocket-blocking-private-samba.so",
+        "so:libstable-sort-private-samba.so",
+        "so:libsys-rw-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtdb.so.1",
+        "so:libtevent.so.0",
+        "so:libtime-basic-private-samba.so",
+        "so:libwbclient.so.0",
+        "so:libz.so.1"
+      ]
+    },
+    {
+      "filename": "samba-server-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-server-4.23.10-r0.apk",
+      "sha256": "08d57cf9b252c6af55c9360aec2adf1be9ea4c8d1ca5bc730db51e759a7dffff",
+      "name": "samba-server",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "samba-client-libs=4.23.10-r0",
+        "samba-common=4.23.10-r0",
+        "samba-common-server-libs=4.23.10-r0",
+        "samba-libs=4.23.10-r0",
+        "samba-util-libs=4.23.10-r0",
+        "libauth-samba=4.23.10-r0",
+        "libwbclient=4.23.10-r0",
+        "acl",
+        "so:libCHARSET3-private-samba.so",
+        "so:libRPC-SERVER-LOOP-private-samba.so",
+        "so:libads-private-samba.so",
+        "so:libauth-private-samba.so",
+        "so:libauthkrb5-private-samba.so",
+        "so:libc.musl-armv7.so.1",
+        "so:libcli-cldap-private-samba.so",
+        "so:libcli-nbt-private-samba.so",
+        "so:libcli-smb-common-private-samba.so",
+        "so:libcli-spoolss-private-samba.so",
+        "so:libcliauth-private-samba.so",
+        "so:libcmdline-contexts-private-samba.so",
+        "so:libcmdline-private-samba.so",
+        "so:libcommon-auth-private-samba.so",
+        "so:libcups.so.2",
+        "so:libdbus-1.so.3",
+        "so:libdbwrap-private-samba.so",
+        "so:libdcerpc-binding.so.0",
+        "so:libdcerpc-samba-private-samba.so",
+        "so:libdcerpc-server-core.so.0",
+        "so:libdfs-server-ad-private-samba.so",
+        "so:libevents-private-samba.so",
+        "so:libgenrand-private-samba.so",
+        "so:libgnutls.so.30",
+        "so:libgse-private-samba.so",
+        "so:libhttp-private-samba.so",
+        "so:libjansson.so.4",
+        "so:libldap.so.2",
+        "so:liblibcli-lsa3-private-samba.so",
+        "so:liblibcli-netlogon3-private-samba.so",
+        "so:liblibsmb-private-samba.so",
+        "so:libmessages-dgm-private-samba.so",
+        "so:libmsghdr-private-samba.so",
+        "so:libmsrpc3-private-samba.so",
+        "so:libndr-nbt.so.0",
+        "so:libndr-samba-private-samba.so",
+        "so:libndr-samba4-private-samba.so",
+        "so:libndr-standard.so.0",
+        "so:libndr.so.6",
+        "so:libnetapi.so.1",
+        "so:libnpa-tstream-private-samba.so",
+        "so:libpopt.so.0",
+        "so:libprinting-migrate-private-samba.so",
+        "so:libreplace-private-samba.so",
+        "so:libsamba-cluster-support-private-samba.so",
+        "so:libsamba-credentials.so.1",
+        "so:libsamba-debug-private-samba.so",
+        "so:libsamba-errors.so.1",
+        "so:libsamba-hostconfig.so.0",
+        "so:libsamba-passdb.so.0",
+        "so:libsamba-security-private-samba.so",
+        "so:libsamba-security-trusts-private-samba.so",
+        "so:libsamba-sockets-private-samba.so",
+        "so:libsamba-util.so.0",
+        "so:libsamba3-util-private-samba.so",
+        "so:libsamdb.so.0",
+        "so:libsecrets3-private-samba.so",
+        "so:libsmbconf.so.0",
+        "so:libsmbd-base-private-samba.so",
+        "so:libsmbd-shim-private-samba.so",
+        "so:libsocket-blocking-private-samba.so",
+        "so:libsys-rw-private-samba.so",
+        "so:libtalloc.so.2",
+        "so:libtdb-wrap-private-samba.so",
+        "so:libtdb.so.1",
+        "so:libtevent-util.so.0",
+        "so:libtevent.so.0",
+        "so:libtime-basic-private-samba.so",
+        "so:liburing.so.2",
+        "so:libutil-reg-private-samba.so",
+        "so:libutil-tdb-private-samba.so",
+        "so:libwbclient.so.0"
+      ]
+    },
+    {
+      "filename": "samba-util-libs-4.23.10-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/samba-util-libs-4.23.10-r0.apk",
+      "sha256": "a33eeeb3d606a91c65037860d7b1816b81ab6d4441d827862e4ecaaad9b843f6",
+      "name": "samba-util-libs",
+      "version": "4.23.10-r0",
+      "arch": "armv7",
+      "license": [
+        "GPL-3.0-or-later AND LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "samba"
+      ],
+      "source_commit": [
+        "6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c"
+      ],
+      "builddate": [
+        "1785908468"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libgnutls.so.30",
+        "so:libicui18n.so.78",
+        "so:libicuuc.so.78",
+        "so:libtalloc.so.2",
+        "so:libtevent.so.0"
+      ]
+    },
+    {
+      "filename": "skalibs-libs-2.16.0.0-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/skalibs-libs-2.16.0.0-r0.apk",
+      "sha256": "a652328b83e9f292653949c59f83c00a2b425c7b8acf5518505c792087fe0f5e",
+      "name": "skalibs-libs",
+      "version": "2.16.0.0-r0",
+      "arch": "armv7",
+      "license": [
+        "ISC"
+      ],
+      "origin": [
+        "skalibs"
+      ],
+      "source_commit": [
+        "b37afefa12a610b37018c8e62e5f52bd57951932"
+      ],
+      "builddate": [
+        "1792392449"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "ssl_client-1.38.0-r7.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/ssl_client-1.38.0-r7.apk",
+      "sha256": "39fcb1f461bd17e6bbdd5d554b68475c26df73a0da75e17eb9593c4fd502bc14",
+      "name": "ssl_client",
+      "version": "1.38.0-r7",
+      "arch": "armv7",
+      "license": [
+        "GPL-2.0-only"
+      ],
+      "origin": [
+        "busybox"
+      ],
+      "source_commit": [
+        "768a1e8764c8ddda36995c2a4ba8ab9a9c78ef91"
+      ],
+      "builddate": [
+        "1790102503"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libcrypto.so.3",
+        "so:libssl.so.3"
+      ]
+    },
+    {
+      "filename": "talloc-2.4.4-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/talloc-2.4.4-r1.apk",
+      "sha256": "a1bc541c09bf6036dc4053c753c23e8df77180f3ed8f2c0dec1ea3bb9f15b9f4",
+      "name": "talloc",
+      "version": "2.4.4-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "talloc"
+      ],
+      "source_commit": [
+        "d8fab7ed2b8cafee310462a078ec8a9b7943fec1"
+      ],
+      "builddate": [
+        "1779954497"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "tdb-libs-1.4.15-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/tdb-libs-1.4.15-r1.apk",
+      "sha256": "ec3dc597c7c23e8a83fd2ee42c4671e43907efb42489702706166b614b82e630",
+      "name": "tdb-libs",
+      "version": "1.4.15-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "tdb"
+      ],
+      "source_commit": [
+        "138cce73b696a2c7b1af3f4d4c2e7da8b643839d"
+      ],
+      "builddate": [
+        "1774640353"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "tevent-0.17.1-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/tevent-0.17.1-r1.apk",
+      "sha256": "940f8842a1b0afb902a1319e1d6e6e3af348e31a0d3ae1eebda7522ba67bf846",
+      "name": "tevent",
+      "version": "0.17.1-r1",
+      "arch": "armv7",
+      "license": [
+        "LGPL-3.0-or-later"
+      ],
+      "origin": [
+        "tevent"
+      ],
+      "source_commit": [
+        "d903585f7ff1c950e7848ddbb6c4ee717c3b8e95"
+      ],
+      "builddate": [
+        "1774640353"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libtalloc.so.2"
+      ]
+    },
+    {
+      "filename": "utmps-libs-0.1.3.4-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/utmps-libs-0.1.3.4-r1.apk",
+      "sha256": "fd14425b9cb2ba5fab91ba197546519423f57d009326f75f489722eef4b974db",
+      "name": "utmps-libs",
+      "version": "0.1.3.4-r1",
+      "arch": "armv7",
+      "license": [
+        "ISC"
+      ],
+      "origin": [
+        "utmps"
+      ],
+      "source_commit": [
+        "70e2e5769c11eff1784e7dc16be166c23f0c13e2"
+      ],
+      "builddate": [
+        "1792392449"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1",
+        "so:libskarnet.so.2.16"
+      ]
+    },
+    {
+      "filename": "zlib-1.3.2-r1.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/zlib-1.3.2-r1.apk",
+      "sha256": "2109e248b5bd521d155ee19f113351a85d4165ba3191fca8a4011736a234a633",
+      "name": "zlib",
+      "version": "1.3.2-r1",
+      "arch": "armv7",
+      "license": [
+        "Zlib"
+      ],
+      "origin": [
+        "zlib"
+      ],
+      "source_commit": [
+        "ed7d11b8c5de5f1744b2cf762c160c2385f28212"
+      ],
+      "builddate": [
+        "1791318768"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    },
+    {
+      "filename": "zstd-libs-1.5.7-r2.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/edge/main/armv7/zstd-libs-1.5.7-r2.apk",
+      "sha256": "690b65afbd95201ca75b93ddeb63dce40640bbda8688aad77c8d936e3bf445ea",
+      "name": "zstd-libs",
+      "version": "1.5.7-r2",
+      "arch": "armv7",
+      "license": [
+        "BSD-3-Clause OR GPL-2.0-or-later"
+      ],
+      "origin": [
+        "zstd"
+      ],
+      "source_commit": [
+        "3c6e2ee2b16f403d53eab39c4426eb61f003c322"
+      ],
+      "builddate": [
+        "1753704404"
+      ],
+      "depends": [
+        "so:libc.musl-armv7.so.1"
+      ]
+    }
+  ],
+  "upstream_sources": [
+    "https://download.samba.org/pub/samba/stable/samba-4.23.10.tar.gz",
+    "https://gitlab.alpinelinux.org/alpine/aports/-/tree/6b9580d1dcbd1ea5b9fd23eadbc7fbebb2fbd44c/main/samba"
+  ],
+  "security_reference": "https://www.samba.org/samba/security/",
+  "release_reference": "https://www.samba.org/samba/history/samba-4.23.10.html",
+  "upstream_source_files": {
+    "samba-4.23.10.tar.asc": "66d78a01b087fe1c8ca907311d003be5d0d286f77c2546622592260d793b6a4a",
+    "samba-4.23.10.tar.gz": "e74b3f495d7e48e6710b501ab381c80ddf3cb99c6604732d36040265d9caf452",
+    "samba-pubkey.asc": "4a2e1d9c3b8844f9172a2d4611c77b0e48d068d101464c9583b983f4ee5d9473"
+  },
+  "acquisition_note": "Historical dependency pins from 2026-10-21; no current support/security-status claim. Reverify using verify_upstream.sh."
+}

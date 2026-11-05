@@ -1,0 +1,14 @@
+{
+  "samba-4.23.10.tar.asc": {
+    "url": "https://download.samba.org/pub/samba/stable/samba-4.23.10.tar.asc",
+    "sha256": "66d78a01b087fe1c8ca907311d003be5d0d286f77c2546622592260d793b6a4a"
+  },
+  "samba-4.23.10.tar.gz": {
+    "url": "https://download.samba.org/pub/samba/stable/samba-4.23.10.tar.gz",
+    "sha256": "e74b3f495d7e48e6710b501ab381c80ddf3cb99c6604732d36040265d9caf452"
+  },
+  "samba-pubkey.asc": {
+    "url": "https://download.samba.org/pub/samba/samba-pubkey.asc",
+    "sha256": "4a2e1d9c3b8844f9172a2d4611c77b0e48d068d101464c9583b983f4ee5d9473"
+  }
+}

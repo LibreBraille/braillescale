@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+root=/mnt/user/.owner-apps/braillescale
+case "$1" in
+    start)
+        "$root/bin/braillescale" --daemon
+        for attempt in 1 2 3 4 5; do
+            pid=$(cat /run/owner-braillescale.pid 2>/dev/null || true)
+            case "$pid" in ''|*[!0-9]*) pid=0 ;; esac
+            if [ "$pid" != 0 ] && [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "$root/bin/braillescale" ]; then
+                owner=$(dbus-send --system --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.GetConnectionUnixProcessID string:com.humanware.app.owner_braillescale 2>/dev/null | awk '/uint32/ {print $2}')
+                if [ "$owner" = "$pid" ]; then exit 0; fi
+            fi
+            sleep 1
+        done
+        echo 'braillescale failed to register; see /run/owner-braillescale.log' >&2
+        exit 1
+        ;;
+    stop)
+        if [ -f /run/owner-braillescale.pid ]; then
+            /sbin/start-stop-daemon -K -q --oknodo --retry TERM/3/KILL/1 -p /run/owner-braillescale.pid --exec "$root/bin/braillescale"
+        fi
+        ;;
+    restart) "$0" stop; "$0" start ;;
+    *) exit 1 ;;
+esac

@@ -1,0 +1,8 @@
+{
+  "platform.c": "bf74cacac0bdceaf207823149b4834d3c1cde30ef055713bd0f44f2fb6f6e458",
+  "platform.h": "06c2c5524a0af9f5f2fa23ea1df7b9c3635f2148eb79be33138d0b6a23793fb8",
+  "input.c": "fcba746cb46d51d145a62c91221f0ee1b0e24e855c2b9a1cf541c56344a3a571",
+  "input.h": "90ea82c86eca03b78a05bdaee3cd1e8f308ca45ba55567cfd38abab801dac049",
+  "target_compat.h": "62ddd3400ed9c55a12d4a622f5e82f39914bce34d207cc053246bef1db2a118f",
+  "session.h": "6d34e81816f1eb2143363ac6f22d1360fbf587420ca21ff32cdd2166dec64c62"
+}
