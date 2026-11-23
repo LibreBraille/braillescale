@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy module-root and linked main-module nested license/notice files."""
+"""Copy license and notice files for every linked module, including nested ones."""
 import hashlib
 import json
 import pathlib
@@ -28,9 +28,9 @@ for line in (here / "go-build-info.txt").read_text().splitlines():
     if not found:
         raise SystemExit("Missing root license for " + module)
     rows.append({"module": module, "version": version, "files": found})
-# A linked package in the main module can carry a nested third-party license.
-# Walk its concrete dependency ancestry rather than assuming the module root
-# notice covers embedded forks such as tempfork/spf13/cobra.
+# A linked package inside the main module can carry its own third-party
+# license, as tempfork/spf13/cobra does. Walk up from each linked package and
+# collect any notices found, since the module root notice may not cover them.
 source = here / 'tailscale-1.104.2'
 seen = set()
 for package in (here / 'dependency-packages.txt').read_text().splitlines():

@@ -8,20 +8,22 @@ typedef struct {
     uint64_t dev, ino, content_hash;
 } bs_export_identity;
 unsigned bs_auth_remaining(long long started, long long now);
-/* Caller opens an approved mounted allowroot. Never overwrites a user file. */
+/* directory_fd must be an export root (bs_export_root). The file is created
+ * with O_EXCL, so an existing user file is never overwritten. */
 int bs_export_write(int directory_fd, const char *url, bs_export_identity *identity);
-/* 1 removed, 0 absent, -1 replaced/unavailable. Fingerprint permits cleanup
- * after media is reinserted with a different device/inode number. */
+/* Returns 1 if removed, 0 if absent, and -1 if the file changed or cannot be
+ * read. The match uses a content hash, so cleanup still works when reinserted
+ * media gets a new device or inode number. */
 int bs_export_remove(int directory_fd, const bs_export_identity *identity);
+/* Accepts only the internal documents folder, and /mnt/usb and /mnt/sd while
+ * something is mounted there. */
+int bs_export_root(const char *path);
 int bs_debug_record(const unsigned char *bytes, size_t length);
 int bs_debug_read(const char *path);
 int bs_mount_allowed(const char *path, const char *mountinfo);
 unsigned bs_mount_id(const char *path, const char *mountinfo);
-int bs_password_valid(const char *password);
-int bs_serve_config(int sharing, int debug, char *out, size_t capacity);
+/* The Tailscale serve configuration: SSH on port 22 when DEBUG, otherwise nothing. */
+int bs_serve_config(int debug, char *out, size_t capacity);
+/* Whether a serve configuration holds only forwards braillescale sets up. */
 int bs_serve_owned(const char *json);
-/* Fixed allowroots only, removable roots require actual mounts. */
-int bs_share_root(const char *path);
-int bs_write_rsync(FILE *f, int read_only, int usb, int sd);
-int bs_write_rsync_mode(FILE *f, int read_only, int usb, int sd, int passwordless);
 #endif

@@ -1,1 +1,0 @@
-Original first-party adapter snapshot from braille-shell, under the root MIT license. Only the native lifecycle/input adapter and its headers are shared; terminal emulation is separate. `source.lock.json` records original file hashes before LF normalization. Refresh deliberately from the braille-shell repository and review both users.

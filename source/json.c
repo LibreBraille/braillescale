@@ -40,7 +40,7 @@ static int value(parser *p, int depth) {
                 int key = value(p, depth + 1);
                 if (key < 0)
                     return -1;
-                /* Duplicate keys are ambiguous and therefore invalid. */
+                /* Reject duplicate keys, since readers may disagree on which value wins. */
                 for (int k = id + 1; k < key;) {
                     char a[512], b[512];
                     if (bs_json_string(j, k, a, sizeof a) < 0 ||
@@ -60,7 +60,6 @@ static int value(parser *p, int depth) {
             space(p);
             if (p->p >= j->length)
                 return -1;
-            c = j->text[t->start];
             char sep = j->text[p->p++];
             if (sep == end)
                 break;

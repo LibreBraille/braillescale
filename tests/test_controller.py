@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Host-only subprocess/fake LocalAPI tests. No Python is used on device."""
+"""Host tests that run the controller against a fake LocalAPI. The device runs no Python."""
 import json, os, socket, subprocess, tempfile, threading, time, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 class ControllerTests(unittest.TestCase):
-    # Fixed production-path shutdown is covered only in the disposable-chroot suite.
+    # Shutdown uses the fixed production socket, so only the chroot suite tests it.
     def test_self_test_and_no_automatic_network(self):
         result = subprocess.run([str(ROOT/'tests/controller-host'), '--self-test'], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('controller self-test passed', result.stdout)
 
     def test_client_against_fake_localapi(self):
-        # Exercise production bounded transport on split headers and large EOF body.
+        # Split the headers across writes and end a large body with EOF.
         with tempfile.TemporaryDirectory() as td:
             path = td+'/api.sock'
             listener = socket.socket(socket.AF_UNIX)

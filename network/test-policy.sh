@@ -8,8 +8,8 @@ export PATH="$GOROOT/bin:$PATH"
 cd "$HERE/tailscale-1.104.2"
 TAGS=$(cat "$HERE/build-tags.txt")
 if [ "${POLICY_METRICS:-0}" = 1 ]; then
-    # Upstream's full suite asserts clientmetric counters. Enable only that
-    # instrumentation for its suite; production keeps clientmetrics omitted.
+    # Upstream's full suite checks clientmetric counters, so turn clientmetrics
+    # back on for this run. Production builds still omit them.
     TAGS=$(printf '%s' "$TAGS" | sed 's/ts_omit_clientmetrics,//')
 fi
 go test -p 2 -tags "$TAGS" -run "${POLICY_TEST_RUN:-TestAcceptTCPLoopbackForwardVsRST|TestBraillescale}" -count=1 -timeout 90s ./wgengine/netstack

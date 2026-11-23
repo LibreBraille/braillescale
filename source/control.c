@@ -64,10 +64,9 @@ int bs_status_decode(const char *text, size_t n, bs_snapshot *s) {
     strcpy(s->auth_url, st == BS_NEEDS_LOGIN ? url : "");
     return 0;
 }
-static long long milliseconds(void) { return bs_monotonic_ms(); }
 static int wait_io(int fd, short event, long long end) {
     for (;;) {
-        long long left = end - milliseconds();
+        long long left = end - bs_monotonic_ms();
         if (left <= 0) {
             errno = ETIMEDOUT;
             return -1;
@@ -102,7 +101,7 @@ int bs_localapi(const char *socket_path, const char *method, const char *path, c
         return -1;
     struct sockaddr_un a = {.sun_family = AF_UNIX};
     strcpy(a.sun_path, socket_path);
-    long long end = milliseconds() + 2000;
+    long long end = bs_monotonic_ms() + 2000;
     int rc = -1;
     char request[4096];
     int len =
@@ -266,7 +265,6 @@ bs_control *bs_control_open(const char *path) {
     }
     strcpy(c->path, path);
     c->fd = -1;
-    c->snapshot.read_only = 1;
     c->snapshot.state = BS_STOPPED;
     return c;
 }
@@ -290,9 +288,8 @@ static int client_connect(bs_control *c) {
     c->fd = -1;
     return -1;
 }
-int bs_control_submit(bs_control *c, bs_action action, int value, const char *secret) {
-    if (!c || action < BS_REFRESH || action > BS_SHUTDOWN ||
-        (secret && strnlen(secret, BS_PASSWORD_MAX + 1) > BS_PASSWORD_MAX)) {
+int bs_control_submit(bs_control *c, bs_action action) {
+    if (!c || action < BS_REFRESH || action > BS_SHUTDOWN) {
         errno = EINVAL;
         return -1;
     }
@@ -306,12 +303,9 @@ int bs_control_submit(bs_control *c, bs_action action, int value, const char *se
     memset(&c->request, 0, sizeof c->request);
     c->request.magic = BS_WIRE_MAGIC;
     c->request.action = action;
-    c->request.value = !!value;
-    if (secret)
-        strcpy(c->request.secret, secret);
     c->sent = c->received = 0;
     c->busy = c->snapshot.busy = 1;
-    c->deadline = milliseconds() + 90000;
+    c->deadline = bs_monotonic_ms() + 90000;
     if (client_connect(c) && !strcmp(c->path, BS_CONTROL_SOCKET)) {
         pid_t p = fork();
         if (p == 0) {
@@ -323,8 +317,8 @@ int bs_control_submit(bs_control *c, bs_action action, int value, const char *se
                 if (d > 2)
                     close(d);
             }
-            /* The persistent controller must not inherit native UI D-Bus or
-             * display descriptors when the menu closes. */
+            /* Close the menu's D-Bus and display descriptors so the long-lived
+             * controller does not keep them open after the menu exits. */
             for (int fd = 3; fd < 256; fd++)
                 close(fd);
             execl(BS_CONTROLLER, BS_CONTROLLER, "--daemon", (char *)NULL);
@@ -341,7 +335,7 @@ int bs_control_poll(bs_control *c) {
     }
     if (!c->busy)
         return 0;
-    if (milliseconds() > c->deadline) {
+    if (bs_monotonic_ms() > c->deadline) {
         errno = ETIMEDOUT;
         goto fail;
     }
@@ -359,7 +353,6 @@ int bs_control_poll(bs_control *c) {
         c->sent += (size_t)n;
         if (c->sent < sizeof c->request)
             return 0;
-        memset(c->request.secret, 0, sizeof c->request.secret);
     }
     ssize_t n = read(c->fd, (char *)&c->response + c->received, sizeof c->response - c->received);
     if (n < 0 && (errno == EAGAIN || errno == EINTR))
@@ -390,11 +383,11 @@ fail:
     c->snapshot.error = errno;
     c->snapshot.state = BS_ERROR;
     c->snapshot.busy = c->busy = 0;
-    snprintf(c->snapshot.message, sizeof c->snapshot.message, "Controller unavailable (%d)", errno);
+    snprintf(c->snapshot.message, sizeof c->snapshot.message, "controller unavailable (error %d)",
+             errno);
     if (c->fd >= 0)
         close(c->fd);
     c->fd = -1;
-    memset(c->request.secret, 0, sizeof c->request.secret);
     return -1;
 }
 const bs_snapshot *bs_control_snapshot(const bs_control *c) { return c ? &c->snapshot : NULL; }

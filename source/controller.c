@@ -1,4 +1,5 @@
-/* Small root-owned supervisor. Never edits boot, EEPROM, SSH or vendor services. */
+/* Root supervisor for tailscaled. It never changes boot files, the EEPROM,
+ * SSH or vendor services. */
 #define _GNU_SOURCE
 #include "control.h"
 #include "policy.h"
@@ -21,25 +22,21 @@
 #include <sys/file.h>
 #include <sys/prctl.h>
 #include "compat.h"
-#define ROOT "/mnt/user/.owner-apps/braillescale"
+#define ROOT "/opt/lib/braillescale"
 #define STATE "/mnt/profile/braillescale"
 #define RUN "/run/braillescale"
 #define API RUN "/tailscaled.sock"
-#define SAMBA ROOT "/samba/launch.sh"
 #define EEPROM "/sys/bus/i2c/devices/0-0050/eeprom"
-#define AUTH_TTL 600
 typedef struct {
     char path[128];
     uint64_t dev, ino, content_hash;
 } export_record;
 typedef struct {
     bs_snapshot s;
-    pid_t tailscaled, smbd, rsync;
-    int connected, want_sharing, usb, sd, applied_share, applied_debug, applied_valid;
-    int initialized, login_requested, cleanup_failed, journal_dirty;
-    unsigned long long usb_dev, sd_dev;
-    unsigned usb_mount_id, sd_mount_id;
-    time_t auth_started, last_tick, startup_deadline, next_network_try, next_share_try;
+    pid_t tailscaled;
+    int connected, applied_debug, applied_valid;
+    int initialized, login_requested, journal_dirty;
+    time_t auth_started, last_tick, startup_deadline, next_network_try;
     unsigned retry_seconds;
     char session_url[BS_URL_MAX];
     export_record exports[3];
@@ -109,64 +106,26 @@ out:
         unlink(temp);
     return ok ? 0 : -1;
 }
+/* The settings file is 8 bytes: "BS", a version, then flags. Version 2 came from
+ * versions with file sharing; only its network flag (byte 4) still matters. */
 static int save_settings(supervisor *v) {
-    unsigned char data[8] = {'B',
-                             'S',
-                             2,
-                             (unsigned char)!!v->s.read_only,
-                             (unsigned char)!!v->s.network_desired,
-                             (unsigned char)!!v->s.sharing_desired,
-                             0,
-                             0};
+    unsigned char data[8] = {'B', 'S', 3, (unsigned char)!!v->s.network_desired, 0, 0, 0, 0};
     return atomic_file(STATE "/settings", data, sizeof data);
 }
 static void load_settings(supervisor *v) {
     unsigned char b[8];
-    struct stat settings_stat;
-    int fd = open(STATE "/settings", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd >= 0) {
-        if (!fstat(fd, &settings_stat) && S_ISREG(settings_stat.st_mode) &&
-            settings_stat.st_uid == 0 && !(settings_stat.st_mode & 0077) &&
-            (settings_stat.st_size == 4 || settings_stat.st_size == 8)) {
-            ssize_t n = read(fd, b, sizeof b);
-            if (n == 4 && b[0] == 'B' && b[1] == 'S' && b[2] == 1 && b[3] <= 1)
-                v->s.read_only = b[3];
-            else if (n == 8 && b[0] == 'B' && b[1] == 'S' && b[2] == 2 && b[3] <= 1 && b[4] <= 1 &&
-                     b[5] <= 1 && !b[6] && !b[7]) {
-                v->s.read_only = b[3];
-                v->s.network_desired = b[4];
-                v->s.sharing_desired = b[5];
-            }
-        }
-        close(fd);
-    }
     struct stat st;
-    int secret_valid = !lstat(STATE "/rsync.secret", &st) && S_ISREG(st.st_mode) &&
-                       st.st_uid == 0 && !(st.st_mode & 0077);
-    v->s.password_set = secret_valid;
-    v->s.passwordless = 0; /* legacy protected installation */
-    fd = open(STATE "/access.mode", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd >= 0) {
-        unsigned char mode[4];
-        v->s.password_set = 0;
-        if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_uid == 0 && !(st.st_mode & 0077) &&
-            st.st_size == 4 && read(fd, mode, sizeof mode) == 4 && mode[0] == 'B' &&
-            mode[1] == 'A' && mode[2] == 1) {
-            v->s.password_set = mode[3] == 1 && secret_valid;
-            v->s.passwordless = mode[3] == 2;
-        }
-        close(fd);
-    } else if (errno != ENOENT)
-        v->s.password_set = 0;
-}
-static int access_mode(supervisor *v, unsigned char mode) {
-    unsigned char data[4] = {'B', 'A', 1, mode};
-    int result = atomic_file(STATE "/access.mode", data, sizeof data);
-    v->s.password_set = !result && mode == 1;
-    v->s.passwordless = !result && mode == 2;
-    if (result)
-        v->want_sharing = 0;
-    return result;
+    int fd = open(STATE "/settings", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0)
+        return;
+    if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_uid == 0 && !(st.st_mode & 0077) &&
+        st.st_size == 8 && read(fd, b, sizeof b) == 8 && b[0] == 'B' && b[1] == 'S') {
+        if (b[2] == 3 && b[3] <= 1 && !b[4] && !b[5] && !b[6] && !b[7])
+            v->s.network_desired = b[3];
+        else if (b[2] == 2 && b[4] <= 1)
+            v->s.network_desired = b[4];
+    }
+    close(fd);
 }
 static int save_exports(supervisor *v) {
     int result = atomic_file(STATE "/exports", v->exports, sizeof v->exports);
@@ -180,7 +139,7 @@ static void cleanup_exports(supervisor *v) {
         export_record *r = &v->exports[i];
         if (!r->path[0])
             continue;
-        if (!bs_share_root(roots[i])) {
+        if (!bs_export_root(roots[i])) {
             pending = 1;
             continue;
         }
@@ -203,9 +162,9 @@ static void cleanup_exports(supervisor *v) {
     }
     v->s.export_path[0] = 0;
     if (changed && save_exports(v))
-        message(v, EIO, "Sign-in cleanup journal could not be saved");
+        message(v, EIO, "could not save sign-in cleanup record");
     if (pending)
-        message(v, EAGAIN, "Sign-in cleanup pending; reinsert storage or remove changed file");
+        message(v, EAGAIN, "sign-in file not removed yet; reinsert storage or delete it");
 }
 static void recover_exports(supervisor *v) {
     int fd = open(STATE "/exports", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
@@ -230,7 +189,7 @@ static int export_url(supervisor *v, int which) {
         errno = ETIMEDOUT;
         return -1;
     }
-    if (!bs_share_root(roots[which])) {
+    if (!bs_export_root(roots[which])) {
         errno = ENODEV;
         return -1;
     }
@@ -265,34 +224,23 @@ static int export_url(supervisor *v, int which) {
         }
         if (removed >= 0)
             memset(r, 0, sizeof *r);
-        /* If media disappeared during rollback, keep the pending record and
-         * retry durable journaling/cleanup on later supervisor ticks. */
+        /* If the media disappeared during rollback, keep the record so later
+         * ticks can retry saving it and removing the file. */
         v->exported_current[which] = 0;
         if (removed < 0)
-            message(v, EAGAIN, "Export journal failed; sign-in cleanup is pending");
+            message(v, EAGAIN, "could not record sign-in file; removal pending");
         errno = saved_error ? saved_error : EIO;
         return -1;
     }
     strcpy(v->s.export_path, r->path);
     return 0;
 }
-static int child_running(pid_t *pid) {
-    if (*pid <= 0)
-        return 0;
-    pid_t result = waitpid(*pid, NULL, WNOHANG);
-    if (result == 0)
-        return 1;
-    if (result == *pid || (result < 0 && errno == ECHILD))
-        *pid = 0;
-    return 0;
-}
-static pid_t spawn(char *const argv[], int input) {
+static pid_t spawn(char *const argv[]) {
     pid_t expected_parent = getpid();
     pid_t p = fork();
     if (p != 0)
         return p;
-    int death_signal = !strcmp(argv[0], ROOT "/bin/tailscaled") ? SIGKILL : SIGTERM;
-    if (prctl(PR_SET_PDEATHSIG, death_signal) || getppid() != expected_parent)
+    if (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != expected_parent)
         _exit(127);
     setsid();
     int score = open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
@@ -301,11 +249,8 @@ static pid_t spawn(char *const argv[], int input) {
         close(score);
     }
     int d = open("/dev/null", O_RDWR);
-    if (input >= 0)
-        dup2(input, 0);
-    else if (d >= 0)
-        dup2(d, 0);
     if (d >= 0) {
+        dup2(d, 0);
         dup2(d, 1);
         dup2(d, 2);
     }
@@ -314,12 +259,12 @@ static pid_t spawn(char *const argv[], int input) {
     execv(argv[0], argv);
     _exit(127);
 }
-static void stop_child_for(pid_t *pid, int grace_ms) {
+static void stop_child(pid_t *pid) {
     if (*pid <= 0)
         return;
     kill(-*pid, SIGTERM);
     kill(*pid, SIGTERM);
-    for (int n = 0; n < grace_ms / 50; n++) {
+    for (int n = 0; n < 20; n++) {
         int st;
         pid_t p = waitpid(*pid, &st, WNOHANG);
         if (p == *pid || (p < 0 && errno == ECHILD)) {
@@ -333,136 +278,36 @@ static void stop_child_for(pid_t *pid, int grace_ms) {
     waitpid(*pid, 0, 0);
     *pid = 0;
 }
-static void stop_child(pid_t *pid) { stop_child_for(pid, 1000); }
-static int command(char *const argv[], int input) {
-    pid_t p = spawn(argv, input);
-    if (p < 0)
-        return -1;
-    int attempts =
-        argv[1] && (!strcmp(argv[1], "stopcleanup") || !strcmp(argv[1], "password")) ? 400 : 100;
-    for (int n = 0; n < attempts; n++) {
-        int st;
-        pid_t r = waitpid(p, &st, WNOHANG);
-        if (r == p)
-            return WIFEXITED(st) && WEXITSTATUS(st) == 0 ? 0 : -1;
-        if (r < 0)
-            return -1;
-        bs_sleep_ms(50);
-    }
-    stop_child(&p);
-    errno = ETIMEDOUT;
-    return -1;
-}
 static int api(const char *method, const char *path, const char *body, const char *tag,
                char *response, size_t cap, char *newtag, size_t tagcap) {
     return bs_localapi(API, method, path, body, tag, response, cap, newtag, tagcap);
 }
-static int serve(supervisor *v, int share, int debug) {
+static int serve(supervisor *v, int debug) {
     char current[65536], tag[256], desired[1024], reply[4096];
     if (api("GET", "/localapi/v0/serve-config", NULL, NULL, current, sizeof current, tag,
             sizeof tag) != 200)
         return -1;
     if (!bs_serve_owned(current)) {
         errno = EPERM;
-        message(v, EPERM, "Unrelated Tailscale service configuration; access denied");
+        message(v, EPERM, "unknown tailscale serve settings; access denied");
         return -1;
     }
     if (!tag[0]) {
         errno = EPROTO;
         return -1;
     }
-    /* Prior process/mount cleanup may have taken seconds. Never rearm from a
-     * debug value sampled before it or before the preceding LocalAPI GET. */
+    /* Read the debug flag again here, after the LocalAPI GET, instead of
+     * trusting the caller's earlier read. */
     v->s.debug_allowed = bs_debug_read(EEPROM);
     debug = debug && v->s.debug_allowed;
-    if (bs_serve_config(share, debug, desired, sizeof desired))
+    if (bs_serve_config(debug, desired, sizeof desired))
         return -1;
     if (api("POST", "/localapi/v0/serve-config", desired, tag, reply, sizeof reply, NULL, 0) != 200)
         return -1;
-    v->applied_share = share;
     v->applied_debug = debug;
     v->applied_valid = 1;
     v->s.ssh_forwarded = debug;
     return 0;
-}
-static int stop_sharing(supervisor *v) {
-    /* Revoke tailnet file ports before waiting for process/mount cleanup. */
-    if (v->tailscaled > 0 && v->s.state == BS_CONNECTED && (v->applied_share || v->applied_debug)) {
-        if (serve(v, 0, 0)) {
-            stop_child(&v->tailscaled);
-            v->s.state = BS_STOPPED;
-            v->s.ssh_forwarded = 0;
-            v->initialized = 0;
-            v->applied_valid = 0;
-        }
-    }
-    stop_child_for(&v->smbd, 20000);
-    stop_child(&v->rsync);
-    char *args[] = {SAMBA, "stopcleanup", NULL};
-    int result = command(args, -1);
-    v->s.sharing = 0;
-    v->cleanup_failed = !!result;
-    if (result) {
-        v->want_sharing = 0;
-        message(v, EIO, "Private service cleanup failed; sharing locked");
-    }
-    return result;
-}
-static int write_configs(supervisor *v) {
-    if (private_dir(STATE "/samba") || private_dir(RUN "/samba"))
-        return -1;
-    char cfg[8192];
-    int n = snprintf(
-        cfg, sizeof cfg,
-        "[global]\nserver role = standalone server\nsecurity = user\nntlm auth = "
-        "ntlmv2-only\nworkgroup = WORKGROUP\nnetbios name = BRAILLESCALE\ninterfaces = "
-        "127.0.0.1\nbind interfaces only = yes\nsmb ports = 1445\ndisable netbios = yes\nserver "
-        "min protocol = SMB2_02\nserver max protocol = SMB3\nmap to guest = %s\nrestrict "
-        "anonymous = %d\nguest account = braillescale\nnull passwords = no\nload printers = "
-        "no\nprinting = bsd\nprintcap name = /dev/null\ndisable "
-        "spoolss = yes\nmax smbd processes = 3\nmax connections = 2\nsmb2 max read = 65536\nsmb2 "
-        "max write = 65536\nsmb2 max trans = 65536\nsmb2 max credits = 64\naio read size = 0\naio "
-        "write size = 0\naio max threads = 2\nncalrpc dir = /run/braillescale/samba\nallow "
-        "insecure wide links = no\nlog level = 0\nlogging = file\nlog file = /dev/null\nlock "
-        "directory = /run/braillescale/samba\nstate directory = "
-        "/mnt/profile/braillescale/samba\ncache directory = /run/braillescale/samba\npid directory "
-        "= /run/braillescale/samba\nprivate dir = /mnt/profile/braillescale/samba\npassdb backend "
-        "= tdbsam:/mnt/profile/braillescale/samba/passdb.tdb\nserver multi channel support = "
-        "no\nwide links = no\nfollow symlinks = no\nusershare allow guests = no\n\n",
-        v->s.passwordless ? "Bad User" : "Never", v->s.passwordless ? 0 : 2);
-    const char *names[] = {"internal", "usb", "sd"},
-               *paths[] = {"/share/internal", "/share/usb", "/share/sd"};
-    for (int i = 0; i < 3; i++)
-        if ((i == 0 && bs_share_root("/mnt/user/userdata")) || (i == 1 && v->usb) ||
-            (i == 2 && v->sd)) {
-            int add =
-                snprintf(cfg + n, sizeof cfg - (size_t)n,
-                         "[%s]\npath = %s\nread only = %s\n%sforce "
-                         "user = root\nforce group = root\nguest ok = %s\nguest only = %s\nfollow "
-                         "symlinks = "
-                         "no\nwide links = no\nveto files = /.*/\ndelete veto files = "
-                         "no\ncreate mask = 0600\ndirectory mask = 0700\n\n",
-                         names[i], paths[i], v->s.read_only ? "yes" : "no",
-                         v->s.passwordless ? "valid users =\n" : "valid users = braillescale\n",
-                         v->s.passwordless ? "yes" : "no", v->s.passwordless ? "yes" : "no");
-            if (add < 0 || (size_t)add >= sizeof cfg - (size_t)n)
-                return -1;
-            n += add;
-        }
-    if (atomic_file(STATE "/samba/smb.conf", cfg, (size_t)n))
-        return -1;
-    char *text = NULL;
-    size_t size = 0;
-    FILE *f = open_memstream(&text, &size);
-    if (!f)
-        return -1;
-    int ok = bs_write_rsync_mode(f, v->s.read_only, v->usb, v->sd, v->s.passwordless);
-    if (fclose(f))
-        ok = -1;
-    if (!ok)
-        ok = atomic_file(STATE "/rsyncd.conf", text, size);
-    free(text);
-    return ok;
 }
 static unsigned long mem_available(void) {
     FILE *f = fopen("/proc/meminfo", "r");
@@ -476,108 +321,14 @@ static unsigned long mem_available(void) {
     fclose(f);
     return kb;
 }
-static int start_sharing(supervisor *v) {
-    if (v->cleanup_failed) {
-        errno = EBUSY;
-        return -1;
-    }
-    if (!v->s.password_set && !v->s.passwordless) {
-        errno = EACCES;
-        return -1;
-    }
-    if (mem_available() < 48 * 1024) {
-        errno = ENOMEM;
-        return -1;
-    }
-    if (write_configs(v))
-        return -1;
-    char *smb[] = {SAMBA, "start", NULL};
-    char *rs[] = {"/usr/bin/rsync", "--daemon", "--no-detach", "--config=" STATE "/rsyncd.conf",
-                  NULL};
-    v->smbd = spawn(smb, -1);
-    v->rsync = spawn(rs, -1);
-    if (v->smbd < 0 || v->rsync < 0) {
-        stop_sharing(v);
-        return -1;
-    } /* Allow bounded startup; later ticks also detect exit. */
-    bs_sleep_ms(100);
-    if (!child_running(&v->smbd) || !child_running(&v->rsync)) {
-        stop_sharing(v);
-        return -1;
-    }
-    v->s.sharing = 1;
-    return 0;
-}
-static int password(supervisor *v, const char *secret) {
-    if (!bs_password_valid(secret)) {
-        errno = EINVAL;
-        return -1;
-    }
-    if (stop_sharing(v))
-        return -1;
-    /* A failed attempt to protect a guest share must never restore guest access. */
-    if (access_mode(v, 0))
-        return -1;
-    if (!secret[0]) {
-        v->s.passwordless = 1;
-        if (private_dir(STATE "/samba") || private_dir(RUN "/samba") || write_configs(v) ||
-            (unlink(STATE "/rsync.secret") && errno != ENOENT) || access_mode(v, 2)) {
-            v->s.passwordless = 0;
-            v->want_sharing = 0;
-            return -1;
-        }
-        v->next_share_try = 0;
-        message(v, 0, "Passwordless tailnet access selected");
-        return 0;
-    }
-    if (private_dir(STATE "/samba") || private_dir(RUN "/samba") || write_configs(v))
-        return -1;
-    int fds[2];
-    if (pipe2(fds, O_CLOEXEC))
-        return -1;
-    char buf[BS_PASSWORD_MAX * 2 + 4];
-    int n = snprintf(buf, sizeof buf, "%s\n%s\n", secret, secret);
-    if (write(fds[1], buf, (size_t)n) != n) {
-        close(fds[0]);
-        close(fds[1]);
-        memset(buf, 0, sizeof buf);
-        return -1;
-    }
-    close(fds[1]);
-    char *args[] = {SAMBA, "password", NULL};
-    int ok = command(args, fds[0]);
-    close(fds[0]);
-    if (!ok) {
-        n = snprintf(buf, sizeof buf, "braillescale:%s\n", secret);
-        ok = atomic_file(STATE "/rsync.secret", buf, (size_t)n);
-    }
-    memset(buf, 0, sizeof buf);
-    if (!ok)
-        ok = access_mode(v, 1);
-    if (ok) {
-        int saved_error = errno ? errno : EIO;
-        v->want_sharing = 0;
-        /* A timed-out wrapper must finish verified mount/process cleanup. */
-        stop_sharing(v);
-        errno = saved_error;
-        return -1;
-    }
-    v->next_share_try = 0;
-    message(v, 0, "Share password saved");
-    return 0;
-}
 static int start_network(supervisor *v) {
     if (v->tailscaled > 0)
         return 0;
-    if (stop_sharing(v)) {
-        errno = EBUSY;
-        return -1;
-    }
     if (mem_available() < 64 * 1024) {
         errno = ENOMEM;
         return -1;
     }
-    /* Network agent installs marker only with tested deny-by-default netstack. */
+    /* The build writes this marker only alongside the patched default-deny netstack. */
     int marker = open(ROOT "/network/tailnet-default-deny", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     if (marker < 0) {
         errno = EPERM;
@@ -601,15 +352,13 @@ static int start_network(supervisor *v) {
     v->initialized = 0;
     v->login_requested = 0;
     v->applied_valid = 0;
-    v->applied_share = 0;
     v->applied_debug = 0;
     v->s.ssh_forwarded = 0;
     v->s.address[0] = 0;
-    v->tailscaled = spawn(args, -1);
+    v->tailscaled = spawn(args);
     if (v->tailscaled < 0)
         return -1;
     v->connected = 1;
-    v->want_sharing = v->s.sharing_desired && (v->s.password_set || v->s.passwordless);
     v->startup_deadline = (time_t)(bs_monotonic_ms() / 1000) + 20;
     v->s.state = BS_STARTING;
     return 0;
@@ -622,14 +371,12 @@ static void cancel_login(supervisor *v) {
     v->s.auth_seconds_left = 0;
     memset(v->exported_current, 0, sizeof v->exported_current);
 }
+/* The Tailscale identity stays on disk. */
 static void disconnect(supervisor *v) {
-    /* Stop ingress before potentially slow backend teardown. Identity persists. */
     stop_child(&v->tailscaled);
-    stop_sharing(v);
     v->connected = 0;
     v->initialized = 0;
     v->login_requested = 0;
-    v->want_sharing = 0;
     v->applied_valid = 0;
     v->s.ssh_forwarded = 0;
     v->s.state = BS_STOPPED;
@@ -642,8 +389,6 @@ static void schedule_reconnect(supervisor *v) {
     v->retry_seconds = delay < 30 ? delay * 2 : 60;
 }
 static void fail_closed(supervisor *v, int error, const char *reason) {
-    /* Close ingress before any LocalAPI retries or slow backend cleanup. */
-    stop_child(&v->tailscaled);
     disconnect(v);
     schedule_reconnect(v);
     message(v, error, reason);
@@ -654,7 +399,7 @@ static void refresh(supervisor *v) {
     if (v->auth_started && !bs_auth_remaining(v->auth_started, now)) {
         disconnect(v);
         schedule_reconnect(v);
-        message(v, ETIMEDOUT, "Sign-in expired; connect again");
+        message(v, ETIMEDOUT, "sign-in expired; connect again");
         return;
     }
     if (v->journal_dirty)
@@ -667,7 +412,7 @@ static void refresh(supervisor *v) {
         if (start_network(v)) {
             int reason = errno ? errno : EIO;
             schedule_reconnect(v);
-            message(v, reason, "Network startup unavailable; will retry");
+            message(v, reason, "network could not start; retrying");
             return;
         }
     }
@@ -677,7 +422,7 @@ static void refresh(supervisor *v) {
         disconnect(v);
         schedule_reconnect(v);
         v->s.state = BS_ERROR;
-        message(v, EIO, "Network service stopped; will retry");
+        message(v, EIO, "network stopped; retrying");
         return;
     }
     char response[65536];
@@ -685,9 +430,9 @@ static void refresh(supervisor *v) {
                    NULL, 0);
     if (code != 200) {
         if (v->initialized) {
-            fail_closed(v, EIO, "Network control failed; disconnected for safety");
+            fail_closed(v, EIO, "lost contact with network; disconnected");
         } else if (now >= v->startup_deadline) {
-            fail_closed(v, ETIMEDOUT, "Network startup timed out");
+            fail_closed(v, ETIMEDOUT, "network start timed out");
         }
         return;
     }
@@ -696,12 +441,12 @@ static void refresh(supervisor *v) {
     if (bs_json_parse(&parsed, response, strlen(response)) ||
         bs_json_string(&parsed, bs_json_get(&parsed, 0, "Version"), version, sizeof version) < 0 ||
         !strstr(version, "braillescale-serveonly2")) {
-        fail_closed(v, EPERM, "Network binary lacks required access policy");
+        fail_closed(v, EPERM, "network program lacks access policy");
         return;
     }
     bs_snapshot decoded = v->s;
     if (bs_status_decode(response, strlen(response), &decoded)) {
-        fail_closed(v, EPROTO, "Invalid network status; disconnected for safety");
+        fail_closed(v, EPROTO, "bad network status; disconnected");
         return;
     }
     if (!v->initialized) {
@@ -710,7 +455,7 @@ static void refresh(supervisor *v) {
                 "{\"WantRunning\":true,\"WantRunningSet\":true,\"RunSSH\":false,\"RunSSHSet\":true,"
                 "\"CorpDNS\":false,\"CorpDNSSet\":true}",
                 NULL, out, sizeof out, NULL, 0) != 200) {
-            fail_closed(v, EIO, "Network preferences unavailable; will retry");
+            fail_closed(v, EIO, "could not set network options; retrying");
             return;
         }
         v->initialized = 1;
@@ -733,7 +478,7 @@ static void refresh(supervisor *v) {
         }
         if (!bs_auth_remaining(v->auth_started, now)) {
             disconnect(v);
-            message(v, ETIMEDOUT, "Sign-in expired; connect again");
+            message(v, ETIMEDOUT, "sign-in expired; connect again");
             return;
         }
         strcpy(v->s.auth_url, decoded.auth_url);
@@ -743,56 +488,12 @@ static void refresh(supervisor *v) {
     if (v->s.state == BS_CONNECTED) {
         int debug = bs_debug_read(EEPROM);
         v->s.debug_allowed = debug;
-        unsigned usb_id = bs_mount_id("/mnt/usb", "/proc/self/mountinfo"),
-                 sd_id = bs_mount_id("/mnt/sd", "/proc/self/mountinfo");
-        int usb = usb_id != 0, sd = sd_id != 0;
-        struct stat ust = {0}, sst = {0};
-        if (usb)
-            stat("/mnt/usb", &ust);
-        if (sd)
-            stat("/mnt/sd", &sst);
-        int changed = v->usb != usb || v->sd != sd || v->usb_mount_id != usb_id ||
-                      v->sd_mount_id != sd_id || v->usb_dev != (unsigned long long)ust.st_dev ||
-                      v->sd_dev != (unsigned long long)sst.st_dev;
-        v->usb = usb;
-        v->sd = sd;
-        v->usb_dev = (unsigned long long)ust.st_dev;
-        v->sd_dev = (unsigned long long)sst.st_dev;
-        v->usb_mount_id = usb_id;
-        v->sd_mount_id = sd_id;
-        if (v->s.sharing && (changed || mem_available() < 32 * 1024)) {
-            stop_sharing(v);
-            if (mem_available() < 32 * 1024) {
-                v->want_sharing = 0;
-                v->next_share_try = now + 30;
-                message(v, ENOMEM, "Sharing stopped to preserve device memory");
-            }
-        }
-        v->want_sharing = v->s.sharing_desired && (v->s.password_set || v->s.passwordless) &&
-                          !v->cleanup_failed && now >= v->next_share_try;
-        if (v->want_sharing && !v->s.sharing) {
-            if (start_sharing(v)) {
-                v->want_sharing = 0;
-                v->next_share_try = now + 30;
-                message(v, errno ? errno : EIO, "File services could not start; will retry");
-            }
-        }
-        if (v->s.sharing) {
-            if (!child_running(&v->smbd) || !child_running(&v->rsync)) {
-                stop_sharing(v);
-                v->want_sharing = 0;
-                v->next_share_try = now + 30;
-                message(v, EIO, "File services stopped; will retry");
-            }
-        }
-        if (!v->applied_valid || v->applied_debug != debug || v->applied_share != v->s.sharing) {
-            if (serve(v, v->s.sharing, debug)) { /* Failure to revoke must close all ingress. */
-                fail_closed(v, EPERM, "Service policy failed; disconnected for safety");
-            }
+        if (!v->applied_valid || v->applied_debug != debug) {
+            /* If the ports cannot be changed, stop tailscaled so none stay open. */
+            if (serve(v, debug))
+                fail_closed(v, EPERM, "could not update open ports; disconnected");
         }
     } else {
-        if (v->s.sharing)
-            stop_sharing(v);
         v->applied_valid = 0;
         v->s.ssh_forwarded = 0;
     }
@@ -810,11 +511,10 @@ static void action(supervisor *v, bs_request *r) {
         v->s.network_desired = 1;
         if (save_settings(v)) {
             v->s.network_desired = previous;
-            message(v, EIO, "Connection preference could not be saved");
+            message(v, EIO, "could not save connect setting");
             break;
         }
         v->next_network_try = 0;
-        v->next_share_try = 0;
         v->retry_seconds = 5;
         refresh(v);
         break;
@@ -823,82 +523,31 @@ static void action(supervisor *v, bs_request *r) {
     case BS_CANCEL_LOGIN: {
         v->s.network_desired = 0;
         int failed = save_settings(v);
-        if (failed) { /* Missing settings default OFF after an interrupted write. */
+        /* With the settings file gone, the next start defaults to off. */
+        if (failed)
             unlink(STATE "/settings");
-            v->s.sharing_desired = 0;
-            v->s.read_only = 1;
-        }
         disconnect(v);
         v->next_network_try = 0;
-        message(v, failed ? EIO : 0,
-                failed ? "Disconnected; settings could not be saved"
-                       : "Disconnected; sharing preference retained");
+        message(v, failed ? EIO : 0, failed ? "disconnected; could not save settings" : "disconnected");
         break;
     }
-    case BS_SHARING: {
-        int previous = v->s.sharing_desired;
-        v->s.sharing_desired = !!r->value;
-        if (save_settings(v)) {
-            if (r->value)
-                v->s.sharing_desired = previous;
-            else {
-                unlink(STATE "/settings");
-                v->s.network_desired = 0;
-                v->s.read_only = 1;
-                disconnect(v);
-            }
-            message(v, EIO, "Sharing preference could not be saved");
-            break;
-        }
-        v->next_share_try = 0;
-        if (!r->value || v->cleanup_failed)
-            stop_sharing(v);
-        refresh(v);
-        if (r->value && !v->s.sharing && !v->s.error)
-            message(v, 0, "Sharing selected; starts when connected and access is configured");
-        break;
-    }
-    case BS_READ_ONLY:
-        v->s.read_only = !!r->value;
-        if (save_settings(v)) {
-            unlink(STATE "/settings");
-            v->s.network_desired = 0;
-            v->s.sharing_desired = 0;
-            v->s.read_only = 1;
-            disconnect(v);
-            message(v, EIO, "Write preference could not be saved; disconnected for safety");
-            break;
-        }
-        if (v->s.sharing)
-            stop_sharing(v);
-        v->next_share_try = 0;
-        refresh(v);
-        break;
-    case BS_PASSWORD:
-        if (password(v, r->secret))
-            message(v, errno ? errno : EIO, "Password setup failed");
-        refresh(v);
-        break;
     case BS_EXPORT_INTERNAL:
     case BS_EXPORT_USB:
     case BS_EXPORT_SD:
         if (export_url(v, r->action - BS_EXPORT_INTERNAL)) {
             if (!v->s.message[0])
-                message(v, errno, "Sign-in export unavailable or file already exists");
+                message(v, errno, "could not save sign-in file; it may already exist");
         } else
-            message(v, 0, "Sign-in file saved; removed after sign-in or expiry");
+            message(v, 0, "sign-in file saved; deleted after sign-in or in 10 minutes");
         break;
     case BS_SHUTDOWN:
         disconnect(v);
         quitting = 1;
         break;
     default:
-        message(v, EINVAL, "Unknown request");
+        message(v, EINVAL, "unknown request");
         break;
     }
-    if (v->cleanup_failed)
-        message(v, EIO, "Private service cleanup failed; sharing locked");
-    memset(r->secret, 0, sizeof r->secret);
     v->s.busy = 0;
 }
 static int self_test(void) {
@@ -916,17 +565,11 @@ static int self_test(void) {
     close(test_socket);
     if (!socket_ok)
         return 1;
-    supervisor v = {0};
-    v.s.read_only = 1;
-    if (start_sharing(&v) != -1 || errno != EACCES || v.tailscaled)
-        return 1;
-    bs_request r = {0};
-    r.action = BS_PASSWORD;
-    strcpy(r.secret, "bad\n"); /* validation must precede all filesystem/process actions */
-    if (bs_password_valid(r.secret))
-        return 1;
     unsigned char e[128] = {0};
     if (bs_debug_record(e, sizeof e))
+        return 1;
+    char config[64];
+    if (bs_serve_config(0, config, sizeof config) || strcmp(config, "{}"))
         return 1;
     puts("controller self-test passed");
     return 0;
@@ -941,7 +584,7 @@ int main(int argc, char **argv) {
         bs_control *client = bs_control_open(NULL);
         if (!client)
             return 1;
-        int result = bs_control_submit(client, BS_SHUTDOWN, 0, NULL);
+        int result = bs_control_submit(client, BS_SHUTDOWN);
         if (!result) {
             do {
                 result = bs_control_poll(client);
@@ -1000,7 +643,6 @@ int main(int argc, char **argv) {
         return 1;
     supervisor v = {0};
     v.s.state = BS_STOPPED;
-    v.s.read_only = 1;
     load_settings(&v);
     recover_exports(&v);
     while (!quitting) {
@@ -1024,8 +666,7 @@ int main(int argc, char **argv) {
                             break;
                         used += (size_t)n;
                     }
-                    if (used == sizeof r && r.magic == BS_WIRE_MAGIC &&
-                        memchr(r.secret, 0, sizeof r.secret)) {
+                    if (used == sizeof r && r.magic == BS_WIRE_MAGIC) {
                         action(&v, &r);
                         bs_response reply = {.magic = BS_WIRE_MAGIC, .snapshot = v.s};
                         size_t sent = 0;
@@ -1037,7 +678,6 @@ int main(int argc, char **argv) {
                             sent += (size_t)n;
                         }
                     }
-                    memset(&r, 0, sizeof r);
                 }
                 close(c);
             }

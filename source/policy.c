@@ -34,7 +34,7 @@ int bs_export_write(int dir, const char *url, bs_export_identity *identity) {
         return -1;
     char text[1024];
     int n = snprintf(text, sizeof text,
-                     "braillescale sign-in link (temporary; expires in ten minutes)\n%s\n", url);
+                     "braillescale sign-in link, valid for 10 minutes\n%s\n", url);
     struct stat st;
     size_t done = 0;
     while (done < (size_t)n) {
@@ -58,7 +58,8 @@ int bs_export_write(int dir, const char *url, bs_export_identity *identity) {
 }
 int bs_export_remove(int dir, const bs_export_identity *identity) {
     struct stat st;
-    /* Open with O_NOFOLLOW, then stat the held object. Never follow a replaced link. */
+    /* O_NOFOLLOW refuses a symlink planted in place of the file, and fstat checks
+     * the file that was actually opened rather than the path. */
     int fd = openat(dir, BS_EXPORT_NAME, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0)
         return errno == ENOENT ? 0 : -1;
@@ -95,17 +96,6 @@ int bs_debug_read(const char *path) {
     close(fd);
     return n == 128 && bs_debug_record(e, (size_t)n);
 }
-int bs_password_valid(const char *s) {
-    if (!s)
-        return 0;
-    size_t n = strnlen(s, 130);
-    if (n > 128)
-        return 0;
-    for (size_t i = 0; i < n; i++)
-        if (s[i] < 33 || s[i] > 126 || s[i] == ':')
-            return 0;
-    return 1;
-}
 unsigned bs_mount_id(const char *path, const char *mountinfo) {
     if (strcmp(path, "/mnt/usb") && strcmp(path, "/mnt/sd"))
         return 0;
@@ -124,7 +114,7 @@ unsigned bs_mount_id(const char *path, const char *mountinfo) {
         if (sscanf(line, "%d %d %u:%u %511s %511s %511s", &id, &parent, &major, &minor, root, point,
                    options) == 7 &&
             !strcmp(point, path) && major != 0 && id > 0) {
-            /* Ambiguous stacked mounts are not an approved share root. */
+            /* Two mounts stacked on one path are ambiguous, so neither counts. */
             if (found_id) {
                 fclose(f);
                 return 0;
@@ -138,27 +128,17 @@ unsigned bs_mount_id(const char *path, const char *mountinfo) {
 int bs_mount_allowed(const char *path, const char *mountinfo) {
     return bs_mount_id(path, mountinfo) != 0;
 }
-int bs_share_root(const char *path) {
-    if (!strcmp(path, "/mnt/user/userdata") || !strcmp(path, "/mnt/user/userdata/documents")) {
+int bs_export_root(const char *path) {
+    if (!strcmp(path, "/mnt/user/userdata/documents")) {
         char real[512];
         struct stat st;
         return realpath(path, real) && !strcmp(real, path) && !lstat(path, &st) &&
                S_ISDIR(st.st_mode);
     }
-    return bs_mount_allowed(path, "/proc/self/mountinfo");
+    return bs_mount_id(path, "/proc/self/mountinfo") != 0;
 }
-int bs_serve_config(int share, int debug, char *out, size_t cap) {
-    const char *s;
-    if (share && debug)
-        s = "{\"TCP\":{\"22\":{\"TCPForward\":\"127.0.0.1:22\"},\"445\":{\"TCPForward\":\"127.0.0."
-            "1:1445\"},\"873\":{\"TCPForward\":\"127.0.0.1:1873\"}}}";
-    else if (share)
-        s = "{\"TCP\":{\"445\":{\"TCPForward\":\"127.0.0.1:1445\"},\"873\":{\"TCPForward\":\"127.0."
-            "0.1:1873\"}}}";
-    else if (debug)
-        s = "{\"TCP\":{\"22\":{\"TCPForward\":\"127.0.0.1:22\"}}}";
-    else
-        s = "{}";
+int bs_serve_config(int debug, char *out, size_t cap) {
+    const char *s = debug ? "{\"TCP\":{\"22\":{\"TCPForward\":\"127.0.0.1:22\"}}}" : "{}";
     if (strlen(s) >= cap)
         return -1;
     strcpy(out, s);
@@ -183,6 +163,8 @@ int bs_serve_owned(const char *text) {
         char port[16], dest[64];
         if (bs_json_string(&j, k, port, sizeof port) < 0)
             return 0;
+        /* 445 and 873 are the Samba and rsync forwards from versions that had file
+         * sharing. They count as ours so the next update removes them. */
         const char *expected = !strcmp(port, "22")    ? "127.0.0.1:22"
                                : !strcmp(port, "445") ? "127.0.0.1:1445"
                                : !strcmp(port, "873") ? "127.0.0.1:1873"
@@ -195,31 +177,4 @@ int bs_serve_owned(const char *text) {
         k = j.t[val].next;
     }
     return 1;
-}
-int bs_write_rsync_mode(FILE *f, int ro, int usb, int sd, int passwordless) {
-    if (fprintf(f,
-                "address = 127.0.0.1\nport = 1873\nmax connections = 2\nuse chroot = yes\nuid = "
-                "0\ngid = 0\nstrict modes = yes\nread only = %s\nlist = yes\nmunge "
-                "symlinks = yes\nrefuse options = links copy-links copy-dirlinks keep-dirlinks "
-                "devices specials owner group perms super\nfilter = - .*\nlog file = "
-                "/dev/null\npid file = /run/braillescale/rsync.pid\n",
-                ro ? "yes" : "no") < 0)
-        return -1;
-    if (!passwordless &&
-        fprintf(
-            f,
-            "auth users = braillescale\nsecrets file = /mnt/profile/braillescale/rsync.secret\n") <
-            0)
-        return -1;
-    const char *names[] = {"internal", "documents", "usb", "sd"},
-               *roots[] = {"/mnt/user/userdata", "/mnt/user/userdata/documents", "/mnt/usb",
-                           "/mnt/sd"};
-    for (int i = 0; i < 4; i++)
-        if ((i < 2 || (i == 2 && usb) || (i == 3 && sd)) && bs_share_root(roots[i]))
-            if (fprintf(f, "\n[%s]\npath = %s\n", names[i], roots[i]) < 0)
-                return -1;
-    return ferror(f) ? -1 : 0;
-}
-int bs_write_rsync(FILE *f, int ro, int usb, int sd) {
-    return bs_write_rsync_mode(f, ro, usb, sd, 0);
 }

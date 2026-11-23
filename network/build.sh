@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pinned, isolated Linux build; run in WSL from any working directory.
+# Build the pinned, patched tailscaled. Run it in WSL on aarch64, from any directory.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$HERE/.." && pwd)
@@ -8,7 +8,7 @@ COMMIT=e26db7a5797683ec99ad1516c40b628c7f2dfd71
 GO_VERSION=1.27.3
 SOURCE_SHA256=4c1c806e16507414a1459afcdc399f6a1323c21a1ac90f07bea0465fd8fd7e1d
 GO_SHA256=a06e99309dbcbdca1a8ccd2282c3ee146e55930886e26b4f1193269587165f49
-case $(uname -sm) in 'Linux aarch64') ;; *) echo 'Requires Linux aarch64 build host (pinned arm64 Go archive)' >&2; exit 1;; esac
+case $(uname -sm) in 'Linux aarch64') ;; *) echo 'needs a Linux aarch64 build host for the pinned arm64 Go archive' >&2; exit 1;; esac
 df -h "$HERE"
 free -m
 fetch() {
@@ -27,14 +27,15 @@ export GOMAXPROCS=2 CGO_ENABLED=0 GOFLAGS=-mod=readonly
 export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 cd "$HERE/tailscale-$VERSION"
 go version
-# Upstream dependency-aware feature selection; deliberately retain netstack + Serve.
+# Let upstream featuretags pick the minimal build, keeping netstack and Serve.
 KEEP=cli,netstack,serve,nattraversal,portmapper,unixsocketidentity,dns,health,bakedroots,ipnbus,cachenetmap,connreject,dnsresolvecache
 TAGS=$(go run -p 2 ./cmd/featuretags --min --add="$KEEP")
 printf '%s\n' "$KEEP" > "$HERE/features-kept.txt"
 printf '%s\n' "$TAGS" > "$HERE/build-tags.txt"
 LDFLAGS="-s -w -buildid= -X tailscale.com/version.shortStamp=$VERSION -X tailscale.com/version.longStamp=$VERSION-braillescale-serveonly2-ge26db7a57 -X tailscale.com/version.gitCommitStamp=$COMMIT"
 GOOS=linux GOARCH=arm GOARM=7 go build -p 2 -trimpath -buildvcs=false -tags "$TAGS" -ldflags "$LDFLAGS" -o "$ROOT/bin/tailscaled" ./cmd/tailscaled
-# A wrapper avoids duplicate 15+ MiB payloads when Windows packaging loses links.
+# Ship the CLI as a wrapper script. A hard link would become a second 15 MiB
+# copy if packaging on Windows drops links.
 cat > "$ROOT/bin/tailscale" <<'EOF'
 #!/bin/sh
 TS_BE_CLI=1 exec "$(dirname -- "$0")/tailscaled" "$@"
@@ -50,7 +51,7 @@ go version -m "$ROOT/bin/tailscaled" > "$HERE/go-build-info.txt"
 go list -deps -tags "$TAGS" ./cmd/tailscaled > "$HERE/dependency-packages.txt"
 go list -m -json all > "$HERE/dependency-modules.json"
 python3 "$HERE/collect-licenses.py"
-# This marker is valid only when distributed with the verified binary/hash pair.
+# The marker is valid only when shipped with this binary and its hash.
 printf '%s\n' braillescale-netstack-default-deny-v2 > "$HERE/tailnet-default-deny"
 sha256sum "$ROOT/bin/tailscaled" > "$HERE/tailnet-default-deny.sha256"
 sha256sum "$ROOT/bin/tailscaled" "$ROOT/bin/tailscale"

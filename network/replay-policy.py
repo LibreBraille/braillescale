@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prove the final tests fail without the two production guards, then restore."""
+"""Show that the policy tests fail on unpatched netstack.go, then restore the patch."""
 import pathlib
 import subprocess
 import tarfile
@@ -15,7 +15,7 @@ try:
 finally:
     source.write_bytes(patched)
 (here.parent / "evidence/network-policy-red.txt").write_bytes(result.stdout)
-assert result.returncode != 0, "Regression tests unexpectedly pass without policy guards"
+assert result.returncode != 0, "policy tests passed without the guards"
 for expected in [b"TestBraillescaleTCPFamilies", b"TestBraillescaleUDPDefaultDeny", b"unauthorized backend dial", b"100.64.1.2:873", b"[fd7a:115c:a1e0::123]:873"]:
-    assert expected in result.stdout, "Missing expected red evidence: " + repr(expected)
+    assert expected in result.stdout, "expected failure missing from output: " + repr(expected)
 print("Red replay confirmed: unpatched TCP IPv4/IPv6 and UDP fallback violate policy")

@@ -1,41 +1,56 @@
 #ifndef BRAILLESCALE_UI_H
 #define BRAILLESCALE_UI_H
+#include "app.h"
+#include "control.h"
 #include <stddef.h>
 
-typedef enum {
-    BI_STATUS, BI_CONNECT, BI_LINK, BI_EXPORT_INTERNAL, BI_EXPORT_USB,
-    BI_EXPORT_SD, BI_SHARING, BI_WRITES, BI_PASSWORD, BI_SSH, BI_RSYNC,
-    BI_DISCONNECT, BI_HELP, BI_SIGN_IN, BI_SETTINGS, BI_CANCEL, BI_ITEM_COUNT
-} BsItem;
-typedef enum { BS_MENU, BS_SIGN_IN, BS_SETTINGS, BS_URL,
-    BS_PASSWORD_FIRST, BS_PASSWORD_CONFIRM, BS_HELP_VIEW } BsScreen;
-typedef enum { BU_NONE, BU_PREVIOUS, BU_NEXT, BU_LEFT, BU_RIGHT, BU_ENTER, BU_BACK, BU_HOME } BsUiKey;
-typedef enum { BA_NONE, BA_CONNECT, BA_EXPORT_INTERNAL, BA_EXPORT_USB,
-    BA_EXPORT_SD, BA_SHARING, BA_WRITES, BA_PASSWORD, BA_DISCONNECT, BA_HOME, BA_DEVICE_SETTINGS } BsUiAction;
+/* What the screens show, filled from the controller's snapshot. */
 typedef struct {
-    int connected, connecting, sharing, sharing_desired, writable, debug, password_set, passwordless, rsync, external_settings;
-    char status[160], address[80], hostname[65], auth_url[1024], message[160];
+    int connected, connecting, debug;
+    char status[160], address[80], hostname[65], auth_url[BS_URL_MAX];
 } BsUiData;
+
+/* What the user asked for. */
+typedef enum {
+    BA_NONE, BA_CONNECT, BA_DISCONNECT, BA_EXPORT_INTERNAL, BA_EXPORT_USB, BA_EXPORT_SD
+} BsUiAction;
+
+/* Screen ids. The root (0) is a widget list; the others are pushed over it. */
+enum {
+    BS_SCREEN_ROOT = 0, BS_SCREEN_SIGN_IN = 20, BS_SCREEN_LINK = 21, BS_SCREEN_HELP = 30,
+    BS_SCREEN_WAIT = 50, BS_SCREEN_NOTICE = 60
+};
+enum {
+    BS_ROW_STATUS = 1, BS_ROW_CONNECTION, BS_ROW_SSH, BS_ROW_HELP,
+    BS_ROW_LINK = 21, BS_ROW_SAVE_INTERNAL, BS_ROW_SAVE_USB, BS_ROW_SAVE_SD, BS_ROW_CANCEL_SIGN_IN
+};
+
 typedef struct {
-    BsItem item;
-    BsScreen screen;
-    BsScreen help_parent;
-    BsItem help_parent_item;
-    size_t pan;
-    int help, native_origin;
-    char password[64], confirmation[64], notice[160];
+    BreadApp *app;
+    size_t width;
+    uint32_t stack[8];   /* the open screens, root first */
+    size_t depth;
+    BsUiData shown;      /* what the widgets show now */
+    size_t link_pan, link_extent;
+    int link_dirty;
 } BsUi;
-void bs_ui_init(BsUi *ui);
-void bs_ui_clear_secret(BsUi *ui);
-/* Reconcile navigation when asynchronous connection/login state changes. */
-void bs_ui_sync(BsUi *ui, const BsUiData *data);
-void bs_ui_show_help(BsUi *ui);
+
+/* Build the root list. Returns 0, or -1 with bread_app_error() set. */
+int bs_ui_open(BsUi *ui, BreadApp *app, size_t width, const BsUiData *data);
+/* Update every open screen from DATA and close the sign-in screen once it is not needed. */
+void bs_ui_update(BsUi *ui, const BsUiData *data);
+/* Open the sign-in screen if a sign-in link is waiting and the root list is on top.
+ * Returns 1 if it opened. */
 int bs_ui_offer_sign_in(BsUi *ui, const BsUiData *data);
-void bs_ui_open_file_sharing(BsUi *ui);
-BsUiAction bs_ui_key(BsUi *ui, BsUiKey key, const BsUiData *data, int width);
-void bs_ui_character(BsUi *ui, unsigned character);
-void bs_ui_backspace(BsUi *ui);
-/* Render complete text for preferred translation; URL/password frames use
- * computer braille. pan is a braille-cell offset for ordinary labels. */
-void bs_ui_line(const BsUi *ui, const BsUiData *data, char *line, size_t capacity, int *computer);
+/* Handle one event from bread_app_event. */
+BsUiAction bs_ui_event(BsUi *ui, const BreadEvent *event, const BsUiData *data);
+/* Handle one input from bread_app_poll (keys for the sign-in link surface). */
+void bs_ui_input(BsUi *ui, const BrtInput *input);
+/* Redraw the sign-in link if it is on top and has changed. */
+void bs_ui_draw(BsUi *ui, const BsUiData *data);
+/* Show or close the wait screen. */
+void bs_ui_wait(BsUi *ui, int busy);
+/* Show a one-row message, replacing any message already showing. */
+void bs_ui_notice(BsUi *ui, const char *text);
+int bs_ui_is_open(const BsUi *ui, uint32_t screen);
 #endif

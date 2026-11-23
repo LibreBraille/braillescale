@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply only to the exact pinned source, or verify an already patched tree."""
+"""Patch the exact pinned Tailscale source, or verify a tree that is already patched."""
 import hashlib
 import json
 import pathlib
@@ -20,11 +20,11 @@ for item in manifest["files"]:
     elif actual == item["original_sha256"]:
         states.append("original")
     else:
-        raise SystemExit("Refusing unexpected source content: " + str(path))
+        raise SystemExit("unexpected source content: " + str(path))
 if set(states) == {"original"}:
     subprocess.run(["patch", "-p1", "--batch", "--forward"], cwd=source, input=patch, check=True)
 elif set(states) != {"patched"}:
-    raise SystemExit("Refusing partly patched source tree")
+    raise SystemExit("source tree is only partly patched")
 for item in manifest["files"]:
     assert hashlib.sha256((source / item["path"]).read_bytes()).hexdigest() == item["patched_sha256"]
 print("Verified policy:", manifest["policy"])

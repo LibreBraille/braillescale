@@ -42,10 +42,10 @@ static void client(int malformed) {
     bs_control *c = bs_control_open(path);
     assert(c);
     long long started = bs_monotonic_ms();
-    assert(!bs_control_submit(c, BS_REFRESH, 0, NULL));
+    assert(!bs_control_submit(c, BS_REFRESH));
     assert(bs_monotonic_ms() - started < 50);
     assert(bs_control_snapshot(c)->busy);
-    assert(bs_control_submit(c, BS_REFRESH, 0, NULL) < 0 && errno == EBUSY);
+    assert(bs_control_submit(c, BS_REFRESH) < 0 && errno == EBUSY);
     int result = 0;
     while (!result && bs_monotonic_ms() - started < 1000) {
         result = bs_control_poll(c);

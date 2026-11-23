@@ -53,14 +53,14 @@ static unsigned crc(const unsigned char *p, size_t n) {
 }
 int main(void) {
     if (getenv("BS_TEST_INTERNAL_ROOTS")) {
-        assert(bs_share_root("/mnt/user/userdata"));
-        assert(bs_share_root("/mnt/user/userdata/documents"));
-        assert(!bs_share_root("/mnt/user"));
-        assert(!bs_share_root("/mnt/profile"));
-        assert(!bs_share_root("/mnt/user/privatedata"));
-        assert(!bs_share_root("/mnt/user/userdata/../privatedata"));
-        assert(!bs_share_root("/mnt/user/userdata/.private"));
-        puts("policy: exact user-visible roots allowed; parent/private roots denied");
+        assert(bs_export_root("/mnt/user/userdata/documents"));
+        assert(!bs_export_root("/mnt/user/userdata"));
+        assert(!bs_export_root("/mnt/user"));
+        assert(!bs_export_root("/mnt/profile"));
+        assert(!bs_export_root("/mnt/user/privatedata"));
+        assert(!bs_export_root("/mnt/user/userdata/../privatedata"));
+        assert(!bs_export_root("/mnt/user/userdata/.private"));
+        puts("policy: only the documents folder is an internal export root");
         return 0;
     }
     exports();
@@ -86,13 +86,9 @@ int main(void) {
     assert(!bs_debug_record(e, sizeof e));
     assert(!bs_debug_read("/no/such/eeprom"));
     char out[1024];
-    assert(!bs_serve_config(1, 1, out, sizeof out));
-    assert(strstr(out, "127.0.0.1:22"));
-    assert(strstr(out, "127.0.0.1:1445"));
-    assert(strstr(out, "127.0.0.1:1873"));
-    assert(!strstr(out, "127.0.0.1:873"));
-    assert(!strstr(out, "AllowFunnel"));
-    assert(!bs_serve_config(0, 0, out, sizeof out));
+    assert(!bs_serve_config(1, out, sizeof out));
+    assert(!strcmp(out, "{\"TCP\":{\"22\":{\"TCPForward\":\"127.0.0.1:22\"}}}"));
+    assert(!bs_serve_config(0, out, sizeof out));
     assert(!strcmp(out, "{}"));
     assert(bs_serve_owned("null"));
     assert(bs_serve_owned("{}"));
@@ -104,27 +100,6 @@ int main(void) {
         !bs_serve_owned("{\"TCP\":{\"445\":{\"TCPForward\":\"127.0.0.1:1445\",\"HTTPS\":true}}}"));
     assert(!bs_mount_allowed("/mnt/usb", "/no/mount/table"));
     assert(!bs_mount_allowed("/mnt/profile", "/proc/self/mountinfo"));
-    assert(bs_password_valid("long-enough-password"));
-    assert(bs_password_valid("short"));
-    assert(bs_password_valid("x"));
-    assert(bs_password_valid(""));
-    assert(!bs_password_valid(NULL));
-    assert(!bs_password_valid("long-enough\npassword"));
-    assert(!bs_password_valid("long:enoughpassword"));
-    char *config = NULL;
-    size_t length = 0;
-    FILE *f = open_memstream(&config, &length);
-    assert(f);
-    assert(!bs_write_rsync(f, 1, 0, 0));
-    assert(!fclose(f));
-    assert(strstr(config, "address = 127.0.0.1\nport = 1873"));
-    assert(strstr(config, "read only = yes"));
-    assert(strstr(config, "use chroot = yes"));
-    assert(strstr(config, "munge symlinks = yes"));
-    assert(strstr(config, "filter = - .*"));
-    assert(strstr(config, "auth users = braillescale"));
-    assert(!strstr(config, "path = /\n"));
-    free(config);
-    puts("policy: EEPROM CRC/debug, tailnet forwarding, mount guard, password bounds passed");
+    puts("policy: EEPROM CRC/debug, tailnet forwarding and mount guard passed");
     return 0;
 }

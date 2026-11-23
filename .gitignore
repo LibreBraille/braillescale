@@ -23,9 +23,3 @@ network/dependency-*.txt
 network/features-kept.txt
 network/go-build-info.txt
 network/tailnet-default-deny*
-samba/downloads/
-samba/sources/
-samba/rootfs.tar.gz
-samba/ELF-ABI.json
-samba/bin/
-settings/launch.sh

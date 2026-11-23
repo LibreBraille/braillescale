@@ -1,4 +1,4 @@
-"""Check nested main-module notices using a concrete linked Cobra fixture."""
+"""Check that a nested notice in the main module (the Cobra fork) is collected."""
 import hashlib
 import json
 from pathlib import Path

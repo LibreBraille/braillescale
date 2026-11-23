@@ -1,31 +1,79 @@
 # braillescale
 
-An experimental native braille interface and supervisor for a private Tailscale userspace network and Samba file sharing on HumanWare 2.6-era firmware. The repository contains authored C/control/configuration/build sources and a checked Tailscale policy patch. Physical-device compatibility and production readiness are not established by host tests.
+Tailscale networking for HumanWare braille readers rooted with
+[Cellshock](https://github.com/LibreBraille/cellshock). It adds a braillescale item to the
+reader's menu. From there you can join your tailnet and see whether SSH is available over
+Tailscale.
 
-Build the UI, supervisor, stat helper and portable tests on Linux with GCC, Python 3, pkg-config and D-Bus development headers:
+The menu app uses the reader's own lists, dialogs and document reader through Cellshock's
+`bread-app-runtime`. It has not been tested on a reader since it moved to the widget runtime.
+
+## Requirements
+
+- A Cellshock reader with `bread-app-runtime` 0.3-2 or later (the widget runtime, ABI 2) and
+  `bread-menuext`. These currently support Braille Reader 2.6.0 and NLS eReader 3.0.1 and 3.1.0.
+- A Tailscale account.
+
+## Using it
+
+The main list shows the connection status, then connect, the SSH status and help. Depending on
+the state, connect reads sign in, cancel connection or disconnect instead.
+
+- Connect starts Tailscale. The first time, it opens a sign-in screen. There you can read the
+  link in computer braille, or save it as a text file to internal storage, a USB drive or an SD
+  card and open it on another device. The saved files are deleted after you sign in.
+- SSH is forwarded over Tailscale only when devDebug is enabled for the reader. You still need
+  your SSH key on it.
+- Leaving the app keeps braillescale connected. Disconnect stops its networking. The reader
+  remembers whether you left it connected across restarts.
+
+## How it works
+
+- `bin/braillescale` is the menu app. It runs as a daemon from boot, started by
+  `/opt/etc/init.d/S80braillescale` through `bread-app-run`, and is registered with
+  `bread-menu` as activity 1010.
+- `bin/controller` is a root supervisor that the app starts on first use. It runs
+  `tailscaled` in userspace networking mode, and opens nothing on the tailnet except port 22
+  when devDebug allows it. It talks to the app over a root-only socket at
+  `/run/braillescale/control.sock`; the protocol is in `source/control.h`. `source/policy.c`
+  checks the forwarding and where sign-in files may be written.
+- Settings and the Tailscale identity live in `/mnt/profile/braillescale`. Removing the package
+  leaves them there.
+
+## Building
+
+All builds run on Linux. The app needs the runtime's headers, so set `BREAD_APP_RUNTIME` to a
+`bread-app-runtime` directory from Cellshock's `runtime-widgets` branch. It defaults to
+`../cellshock/runtime/bread-app-runtime`.
+
+Host tests need GCC and Python 3:
 
 ```sh
 sh build.sh host
-# Optional fake-toolkit test; requires host root because the hook itself checks UID 0:
-sudo -n sh settings/test_hook.sh
 ```
 
-Host mode runs UI, trusted-resume, control, policy, controller transport, stat and offline packaging checks. `test` is an alias. The optional root test uses a fake toolkit in a temporary directory. `tests/test_controller_runtime.py` is a separate root-only disposable-chroot suite; it does not contact a device. Samba launcher tests can be run individually with Python (`samba/test_launch_hostname.py`, `test_launch_mounts.py`, `test_owned_pids.py`). Generated test executables are ignored.
+That runs the UI tests against a fake runtime (`tests/fake_app.c`) and the control, policy,
+controller and packaging tests. `tests/test_controller_runtime.py` needs root and a disposable
+chroot.
+
+The ARM build needs `arm-linux-gnueabihf-gcc`, the reader's `libc.so.6` and a built
+`libbread-app.so`:
 
 ```sh
-BREAD_TARGET_LIBS=/path/to/compatible/arm-libs sh build.sh target
+BREAD_TARGET_LIBS=/path/to/device/libs BREAD_APP_LIB=/path/to/cellshock/dist/payload sh build.sh target
 ```
 
-Target mode requires arm-linux-gnueabihf GCC/binutils, compatible ARM hard-float `libc.so.6`/`libdl.so.2`, and D-Bus headers. It targets Cortex-A5/VFPv3-D16. Firmware libraries are not distributed. `shared/shell/` is the minimal MIT-licensed original braille-shell input/lifecycle snapshot, with original hashes and a notice; it is not a dependency on the extraction workspace.
+It targets the Cortex-A5 with VFPv3-D16. This repository includes no firmware libraries.
 
-`network/SOURCE.json` locks Tailscale 1.104.2 (commit e26db7a5797683ec99ad1516c40b628c7f2dfd71), its archive hash, and Go 1.27.3. On Linux aarch64, `sh network/build.sh` fetches both, verifies SHA256, applies only the exact `policy-manifest.json` source state, and builds ARM binaries with upstream go.sum/module integrity checks. The authored patch disables unapproved netstack loopback fallback and keeps persisted Serve mappings inactive until authorized afresh. `sh network/test-policy.sh` and `sh network/test-startup.sh` need that fetched toolchain/source/module cache. They are not part of the portable C check. This pinned toolchain is a historical build input.
+`network/SOURCE.json` pins Tailscale 1.104.2 and Go 1.27.3 with their hashes.
+`sh network/build.sh` (Linux aarch64) fetches and checks both, applies the policy patch and
+builds the ARM binaries. The patch turns off netstack's loopback fallback and keeps saved Serve
+mappings inactive until they are authorized again. `network/test-policy.sh` and
+`network/test-startup.sh` use that build's toolchain and module cache.
 
-`samba/SOURCE.json` pins Alpine APK versions, download URLs, SHA256 values, public signing keys, licenses, and upstream source commits. `python3 samba/check_sources.py` downloads and hash-checks the exact APKs. `bash samba/build.sh` verifies signatures and assembles a private ARM runtime using a disposable root tree; it requires Linux aarch64 and host sudo. It packages Alpine's pinned build, rather than claiming to compile Samba from upstream. Rebuilding that dependency from source requires the per-package `source_commit` aports recipe and its source inputs. `python3 samba/fetch-sources.py` retrieves the independently pinned Samba 4.23.10 source/signature/public key; `sh samba/verify_upstream.sh` verifies the signature. Old package URLs may become unavailable; matching hash-verified archives can be supplied locally. No APKs, toolchain executables, rootfs, private keys or credentials are distributed here.
+After those builds, `python3 package_app.py` writes `dist/braillescale_<version>_armv7-3.2.ipk`.
 
-`settings/` contains only authored ABI declarations, hook/marker code, launch template and fake-toolkit test. Its target build requires `BREAD_TARGET_LIBS` and `BREAD_SETTINGS_VENDOR_SHA256` for a separately obtained compatible executable. The template additionally pins two observed toolkit library hashes. No firmware executable or disassembly is included; other firmware builds need separate compatibility work.
+## Licenses
 
-`source/control.h` documents the root-only Unix socket protocol at `/run/braillescale/control.sock`: fixed-size same-build requests/snapshots, bounded fields, and passwords transmitted over the socket instead of argv. `source/platform.c` uses the shared shell firmware adapter and a separate app identity. The controller retains explicit network/sharing choices and exposes Tailscale LocalAPI status; `source/policy.c` validates forwarding/mount/password policy. `package_app.py` creates offline menu payloads after all required target/network/Samba artifacts are built; it does not deploy them.
-
-First-party code/helpers use the root MIT license. Tailscale and Go retain BSD notices under `network/licenses/`; module notices remain attached to their owners. Samba is GPL-3.0-or-later, with its full COPYING in `samba/licenses/`; other runtime packages retain the licenses recorded in `samba/SOURCE.json`. The MIT license does not relicense upstream components. Dependency pins make no present support/security-status claim.
-
-Binary distribution additionally requires `BREAD_SAMBA_NOTICES` pointing to a reviewed notice bundle. Its `manifest.json` contains `packages` records with exact `name`, `version`, and nonempty `files` lists (`path`, `sha256`) for every package in `samba/SOURCE.json`. Paths are relative to that bundle. Assembly preserves upstream `/usr/share/doc` and license directories; assembly and payload packaging both refuse an incomplete notice bundle. The repository currently retains Samba's COPYING, but does not claim to supply every dependency copyright notice. Obtain and review those notices before building a distributable runtime; hash checks verify integrity/completeness, not legal adequacy.
+braillescale's own code is MIT (`LICENSE`). Tailscale and Go keep their BSD licenses, in
+`network/licenses/`.

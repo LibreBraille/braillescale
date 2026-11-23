@@ -1,8 +1,9 @@
 #ifndef BS_COMPAT_H
 #define BS_COMPAT_H
-/* Modern cross headers default to time64 and C23 libc entry points. The target
- * has glibc 2.26, so use old symbols for unchanged ABIs and explicit kernel
- * layouts where an ABI changed. Include after ordinary system headers. */
+/* Modern cross-compiler headers default to time64 and C23 libc entry points,
+ * but the target has glibc 2.26. Where the ABI is unchanged, bind to the old
+ * symbol names. Where it changed (stat, clock_gettime), call the kernel with
+ * an explicit struct layout. Include this after the ordinary system headers. */
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
@@ -66,7 +67,7 @@ static inline int bs_stat_fd(int fd, struct stat *s) {
 #endif
 static inline long long bs_monotonic_ms(void) {
 #ifdef __arm__
-    /* Linux5.10 supports the time64 syscall; its layout is two signed64 words. */
+    /* Linux 5.10 has the time64 syscall, which takes two signed 64-bit words. */
     struct {
         int64_t seconds, nanoseconds;
     } t = {0, 0};

@@ -1,11 +1,10 @@
-/* Exercise expiry before daemon/status I/O, including an unavailable daemon. */
+/* Sign-in expiry must apply before any LocalAPI call, even with no daemon running. */
 #define main bs_controller_entry
 #include "../source/controller.c"
 #undef main
 #include <assert.h>
 int main(void) {
     supervisor v = {0};
-    v.s.read_only = 1;
     v.s.state = BS_NEEDS_LOGIN;
     v.auth_started = (time_t)(bs_monotonic_ms() / 1000) - 601;
     strcpy(v.s.auth_url, "https://login.tailscale.com/a/expired-fixture");

@@ -2,221 +2,159 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char *help[] = {
-    "braillescale: private network and files",
-    "up/down or space+1/4: choose item",
-    "enter, dot8 or space+46: select",
-    "left/right or space+3/6: pan text",
-    "outer thumb keys: pan text",
-    "escape or space+e: back one level",
-    "settings: sharing, password and access",
-    "sign in: view or save the login link",
-    "home/select or space+h: main menu",
-    "sign in on your phone or computer",
-    "open the exact displayed login link",
-    "save link: internal documents via MTP",
-    "USB/SD export requires mounted media",
-    "link files are deleted after sign-in",
-    "blank password: tailnet-only sharing",
-    "passwords: 1-63 characters, no spaces/colon",
-    "file shares are Tailscale only",
-    "writes are off until you enable them",
-    "SSH needs devDebug and your SSH key",
-    "Home leaves connected services running",
-    "disconnect stops braillescale networking"
-};
-static void erase(void *memory, size_t length) {
-    volatile unsigned char *p = memory;
-    while (length--) *p++ = 0;
+static const char help_text[] =
+    "braillescale connects this reader to your Tailscale network.\n"
+    "To sign in, choose connect, then open the sign-in link on your phone or computer. "
+    "You can read the link here or save it to internal storage (reach it with MTP over USB), "
+    "a USB drive or an SD card. Saved link files are deleted after you sign in.\n"
+    "SSH needs your SSH key, and devDebug must be enabled for this device in your tailnet.\n"
+    "Leaving braillescale keeps it connected. Choose disconnect to stop its networking.";
+
+static void report(const char *what) { fprintf(stderr, "braillescale: %s: %s\n", what, bread_app_error()); }
+
+int bs_ui_is_open(const BsUi *ui, uint32_t screen) {
+    for (size_t i = 1; i < ui->depth; ++i) if (ui->stack[i] == screen) return 1;
+    return 0;
 }
-void bs_ui_clear_secret(BsUi *ui) {
-    erase(ui->password, sizeof(ui->password));
-    erase(ui->confirmation, sizeof(ui->confirmation));
-}
-void bs_ui_init(BsUi *ui) { memset(ui, 0, sizeof(*ui)); }
-void bs_ui_open_file_sharing(BsUi *ui) {
-    bs_ui_clear_secret(ui); ui->screen = BS_SETTINGS; ui->item = BI_SHARING;
-    ui->native_origin = 1; ui->pan = 0; ui->notice[0] = 0;
-}
-static int secret(const BsUi *ui) {
-    return ui->screen == BS_PASSWORD_FIRST || ui->screen == BS_PASSWORD_CONFIRM;
-}
-void bs_ui_character(BsUi *ui, unsigned character) {
-    if (!secret(ui) || character < 32 || character > 126) return;
-    ui->notice[0] = 0;
-    char *buffer = ui->screen == BS_PASSWORD_FIRST ? ui->password : ui->confirmation;
-    size_t n = strlen(buffer);
-    if (n < sizeof(ui->password) - 1) { buffer[n] = (char)character; buffer[n+1] = 0; }
-    else snprintf(ui->notice, sizeof(ui->notice), "password: maximum 63 characters");
-}
-void bs_ui_backspace(BsUi *ui) {
-    if (!secret(ui)) return;
-    char *buffer = ui->screen == BS_PASSWORD_FIRST ? ui->password : ui->confirmation;
-    size_t n = strlen(buffer);
-    if (n) buffer[n-1] = 0;
-}
-static BsItem connection_item(const BsUiData *data) {
-    if (data->connected) return BI_DISCONNECT;
-    if (data->auth_url[0]) return BI_SIGN_IN;
-    return data->connecting ? BI_CANCEL : BI_CONNECT;
-}
-int bs_ui_offer_sign_in(BsUi *ui, const BsUiData *data) {
-    if (data->connected || !data->auth_url[0]) return 0;
-    if (ui->screen != BS_MENU || (ui->item != BI_STATUS && ui->item != BI_CONNECT &&
-        ui->item != BI_SIGN_IN && ui->item != BI_CANCEL)) return 0;
-    bs_ui_clear_secret(ui); ui->screen = BS_SIGN_IN; ui->item = BI_LINK;
-    ui->pan = 0; ui->notice[0] = 0;
+static uint32_t top(const BsUi *ui) { return ui->stack[ui->depth - 1]; }
+static int pushed(BsUi *ui, uint32_t screen, int result, const char *what) {
+    if (result < 0) { report(what); return 0; }
+    if (ui->depth < sizeof(ui->stack) / sizeof(ui->stack[0])) ui->stack[ui->depth++] = screen;
     return 1;
 }
-static size_t menu_items(BsScreen screen, const BsUiData *data, BsItem items[8]) {
-    static const BsItem settings[] = {BI_SHARING, BI_WRITES, BI_PASSWORD, BI_SSH, BI_RSYNC};
-    static const BsItem sign_in[] = {BI_LINK, BI_EXPORT_INTERNAL, BI_EXPORT_USB, BI_EXPORT_SD, BI_CANCEL};
-    if (screen == BS_SETTINGS) { memcpy(items, settings, sizeof(settings)); return sizeof(settings)/sizeof(settings[0]); }
-    if (screen == BS_SIGN_IN) { memcpy(items, sign_in, sizeof(sign_in)); return sizeof(sign_in)/sizeof(sign_in[0]); }
-    items[0] = BI_STATUS; items[1] = connection_item(data);
-    if (data->external_settings) { items[2] = BI_HELP; return 3; }
-    items[2] = BI_SETTINGS; items[3] = BI_HELP;
-    return 4;
+/* Closing SCREEN also closed every screen above it. */
+static void popped(BsUi *ui, uint32_t screen) {
+    for (size_t i = 1; i < ui->depth; ++i) if (ui->stack[i] == screen) { ui->depth = i; return; }
 }
-void bs_ui_sync(BsUi *ui, const BsUiData *data) {
-    if ((ui->screen == BS_SIGN_IN || ui->screen == BS_URL) &&
-        (data->connected || !data->auth_url[0])) {
-        ui->screen = BS_MENU; ui->item = BI_STATUS; ui->pan = 0; ui->notice[0] = 0;
+static void close_screen(BsUi *ui, uint32_t screen) {
+    if (!bs_ui_is_open(ui, screen)) return;
+    if (bread_app_pop(ui->app, screen) < 0) report("close screen");
+    popped(ui, screen);
+}
+
+static void status_text(const BsUiData *d, char *out, size_t size) {
+    if (!d->connected) snprintf(out, size, "%s", d->status);
+    else if (d->hostname[0] && d->address[0]) snprintf(out, size, "%s: %s (%s)", d->status, d->hostname, d->address);
+    else if (d->hostname[0] || d->address[0]) snprintf(out, size, "%s: %s", d->status, d->hostname[0] ? d->hostname : d->address);
+    else snprintf(out, size, "%s", d->status);
+}
+static const char *connection_label(const BsUiData *d) {
+    if (d->connected) return "disconnect";
+    if (d->auth_url[0]) return "sign in";
+    return d->connecting ? "cancel connection" : "connect";
+}
+static const char *ssh_text(const BsUiData *d) {
+    if (!d->connected) return "SSH: connect to check";
+    return d->debug ? "SSH: on, devDebug enabled" : "SSH: off, needs devDebug";
+}
+
+int bs_ui_open(BsUi *ui, BreadApp *app, size_t width, const BsUiData *data) {
+    memset(ui, 0, sizeof(*ui));
+    ui->app = app; ui->width = width; ui->depth = 1; ui->stack[0] = BS_SCREEN_ROOT; ui->shown = *data;
+    char status[320];
+    status_text(data, status, sizeof(status));
+    if (bread_app_add_status(app, BS_SCREEN_ROOT, BS_ROW_STATUS, status, 0) < 0 ||
+        bread_app_insert_row(app, BS_SCREEN_ROOT, 1, BS_ROW_CONNECTION, connection_label(data)) < 0 ||
+        bread_app_add_status(app, BS_SCREEN_ROOT, BS_ROW_SSH, ssh_text(data), 0) < 0 ||
+        bread_app_insert_row(app, BS_SCREEN_ROOT, 3, BS_ROW_HELP, "help") < 0) return -1;
+    return 0;
+}
+
+static void open_sign_in(BsUi *ui) {
+    static const BrtRow rows[] = {
+        {BS_ROW_LINK, "view sign-in link"},
+        {BS_ROW_SAVE_INTERNAL, "save sign-in link: internal"},
+        {BS_ROW_SAVE_USB, "save sign-in link: USB"},
+        {BS_ROW_SAVE_SD, "save sign-in link: SD"},
+        {BS_ROW_CANCEL_SIGN_IN, "cancel sign in"},
+    };
+    if (!pushed(ui, BS_SCREEN_SIGN_IN, bread_app_push(ui->app, BS_SCREEN_SIGN_IN, 0), "sign in")) return;
+    if (bread_app_rows(ui->app, BS_SCREEN_SIGN_IN, rows, sizeof(rows) / sizeof(rows[0])) < 0) report("sign-in rows");
+}
+
+int bs_ui_offer_sign_in(BsUi *ui, const BsUiData *data) {
+    if (data->connected || !data->auth_url[0] || top(ui) != BS_SCREEN_ROOT) return 0;
+    open_sign_in(ui);
+    return bs_ui_is_open(ui, BS_SCREEN_SIGN_IN);
+}
+
+void bs_ui_update(BsUi *ui, const BsUiData *data) {
+    char before[320], after[320];
+    status_text(&ui->shown, before, sizeof(before));
+    status_text(data, after, sizeof(after));
+    if (strcmp(before, after)) bread_app_set_status(ui->app, BS_SCREEN_ROOT, BS_ROW_STATUS, after, 1);
+    if (strcmp(connection_label(&ui->shown), connection_label(data)))
+        bread_app_label(ui->app, BS_SCREEN_ROOT, 1, connection_label(data));
+    if (strcmp(ssh_text(&ui->shown), ssh_text(data)))
+        bread_app_set_status(ui->app, BS_SCREEN_ROOT, BS_ROW_SSH, ssh_text(data), 1);
+    if (data->connected || !data->auth_url[0]) close_screen(ui, BS_SCREEN_SIGN_IN);
+    if (strcmp(ui->shown.auth_url, data->auth_url)) ui->link_dirty = 1;
+    ui->shown = *data;
+}
+
+void bs_ui_wait(BsUi *ui, int busy) {
+    if (busy && !bs_ui_is_open(ui, BS_SCREEN_WAIT))
+        pushed(ui, BS_SCREEN_WAIT, bread_app_wait(ui->app, BS_SCREEN_WAIT, BREAD_TEXT_PLEASE_WAIT, 0), "wait");
+    else if (!busy) close_screen(ui, BS_SCREEN_WAIT);
+}
+void bs_ui_notice(BsUi *ui, const char *text) {
+    if (!text || !*text) return;
+    close_screen(ui, BS_SCREEN_NOTICE);
+    pushed(ui, BS_SCREEN_NOTICE, bread_app_message(ui->app, BS_SCREEN_NOTICE, text, 0, 0), "message");
+}
+
+BsUiAction bs_ui_event(BsUi *ui, const BreadEvent *e, const BsUiData *d) {
+    if (e->kind == BREAD_EVENT_CLOSED || e->kind == BREAD_EVENT_ANSWERED) {
+        popped(ui, e->screen);
+        return BA_NONE;
     }
-    if (ui->screen != BS_MENU && ui->screen != BS_SETTINGS && ui->screen != BS_SIGN_IN) return;
-    BsItem items[8]; size_t count = menu_items(ui->screen, data, items);
-    for (size_t i = 0; i < count; ++i) if (items[i] == ui->item) return;
-    /* Keep the connection row selected when Connect becomes Disconnect, etc. */
-    if (ui->screen == BS_MENU && (ui->item == BI_CONNECT || ui->item == BI_DISCONNECT ||
-        ui->item == BI_SIGN_IN || ui->item == BI_CANCEL)) ui->item = connection_item(data);
-    else ui->item = items[0];
-    ui->pan = 0; ui->notice[0] = 0;
-}
-void bs_ui_show_help(BsUi *ui) {
-    if (ui->screen == BS_HELP_VIEW) return;
-    if (secret(ui)) { bs_ui_clear_secret(ui); ui->screen = BS_SETTINGS; ui->item = BI_PASSWORD; }
-    ui->help_parent = ui->screen; ui->help_parent_item = ui->item;
-    ui->screen = BS_HELP_VIEW; ui->help = 0; ui->pan = 0; ui->notice[0] = 0;
-}
-BsUiAction bs_ui_key(BsUi *ui, BsUiKey key, const BsUiData *data, int width) {
-    if (width < 1 || width > 80) return BA_NONE;
-    bs_ui_sync(ui, data);
-    if (key == BU_HOME) {
-        bs_ui_clear_secret(ui); ui->screen = BS_MENU; ui->item = BI_STATUS; ui->native_origin = 0;
-        ui->pan = 0; ui->notice[0] = 0; return BA_HOME;
-    }
-    if (key == BU_BACK) {
-        if (ui->screen == BS_MENU) return BA_HOME;
-        if (ui->screen == BS_SETTINGS && ui->native_origin) {
-            ui->screen = BS_MENU; ui->item = BI_STATUS; ui->native_origin = 0;
-            ui->pan = 0; ui->notice[0] = 0; return BA_DEVICE_SETTINGS;
+    if (e->kind != BREAD_EVENT_ACTIVATED) return BA_NONE;
+    if (e->screen == BS_SCREEN_ROOT) {
+        if (e->row == BS_ROW_CONNECTION) {
+            if (d->connected) return BA_DISCONNECT;
+            if (d->auth_url[0]) { open_sign_in(ui); return BA_NONE; }
+            return d->connecting ? BA_DISCONNECT : BA_CONNECT;
         }
-        if (secret(ui)) { bs_ui_clear_secret(ui); ui->screen = BS_SETTINGS; ui->item = BI_PASSWORD; }
-        else if (ui->screen == BS_HELP_VIEW) { ui->screen = ui->help_parent; ui->item = ui->help_parent_item; }
-        else if (ui->screen == BS_URL) { ui->screen = BS_SIGN_IN; ui->item = BI_LINK; }
-        else { ui->item = ui->screen == BS_SETTINGS ? BI_SETTINGS : BI_SIGN_IN; ui->screen = BS_MENU; }
-        ui->pan = 0; ui->notice[0] = 0; bs_ui_sync(ui, data);
+        if (e->row == BS_ROW_HELP) pushed(ui, BS_SCREEN_HELP, bread_app_document(ui->app, BS_SCREEN_HELP, help_text), "help");
         return BA_NONE;
     }
-    if (secret(ui)) {
-        if (key == BU_ENTER) {
-            if (ui->screen == BS_PASSWORD_FIRST) {
-                if (strchr(ui->password, ' ') || strchr(ui->password, ':'))
-                    snprintf(ui->notice, sizeof(ui->notice), "password cannot include spaces or colon");
-                else { ui->screen = BS_PASSWORD_CONFIRM; ui->pan = 0; ui->notice[0] = 0; }
-            } else if (strcmp(ui->password, ui->confirmation)) {
-                bs_ui_clear_secret(ui); ui->screen = BS_PASSWORD_FIRST; ui->pan = 0;
-                snprintf(ui->notice, sizeof(ui->notice), "passwords differ; enter again");
-            } else { ui->screen = BS_SETTINGS; ui->item = BI_PASSWORD; ui->pan = 0; ui->notice[0] = 0; return BA_PASSWORD; }
+    if (e->screen == BS_SCREEN_SIGN_IN) {
+        switch (e->row) {
+        case BS_ROW_LINK:
+            if (pushed(ui, BS_SCREEN_LINK, bread_app_push_surface(ui->app, BS_SCREEN_LINK, 0), "sign-in link")) {
+                ui->link_pan = 0; ui->link_extent = 0; ui->link_dirty = 1;
+            }
+            return BA_NONE;
+        case BS_ROW_SAVE_INTERNAL: return BA_EXPORT_INTERNAL;
+        case BS_ROW_SAVE_USB: return BA_EXPORT_USB;
+        case BS_ROW_SAVE_SD: return BA_EXPORT_SD;
+        case BS_ROW_CANCEL_SIGN_IN: return BA_DISCONNECT;
+        default: return BA_NONE;
         }
-        return BA_NONE;
-    }
-    if (key == BU_LEFT) { ui->pan = ui->pan > (size_t)width ? ui->pan - (size_t)width : 0; return BA_NONE; }
-    if (key == BU_RIGHT) {
-        char line[1200]; int computer;
-        bs_ui_line(ui, data, line, sizeof(line), &computer);
-        if (ui->pan + (size_t)width < strlen(line)) ui->pan += (size_t)width;
-        return BA_NONE;
-    }
-    if (ui->screen == BS_HELP_VIEW) {
-        if (key == BU_PREVIOUS && ui->help > 0) --ui->help;
-        if (key == BU_NEXT && ui->help + 1 < (int)(sizeof(help)/sizeof(help[0]))) ++ui->help;
-        ui->pan = 0;
-        return BA_NONE;
-    }
-    if (ui->screen == BS_URL) return BA_NONE;
-    if (key == BU_PREVIOUS || key == BU_NEXT) {
-        BsItem items[8]; size_t count = menu_items(ui->screen, data, items), index = 0;
-        while (index < count && items[index] != ui->item) ++index;
-        ui->item = items[(index + count + (key == BU_NEXT ? 1 : -1)) % count];
-        ui->pan = 0; ui->notice[0] = 0;
-        return BA_NONE;
-    }
-    if (key != BU_ENTER) return BA_NONE;
-    ui->pan = 0; ui->notice[0] = 0;
-    switch(ui->item) {
-    case BI_CONNECT: return BA_CONNECT;
-    case BI_SIGN_IN: ui->screen = BS_SIGN_IN; ui->item = BI_LINK; break;
-    case BI_SETTINGS: ui->screen = BS_SETTINGS; ui->item = BI_SHARING; ui->native_origin = 0; break;
-    case BI_LINK: ui->screen = BS_URL; break;
-    case BI_EXPORT_INTERNAL: return BA_EXPORT_INTERNAL;
-    case BI_EXPORT_USB: return BA_EXPORT_USB;
-    case BI_EXPORT_SD: return BA_EXPORT_SD;
-    case BI_SHARING:
-        if (data->sharing_desired || data->password_set || data->passwordless || data->sharing) return BA_SHARING;
-        else snprintf(ui->notice, sizeof(ui->notice), "choose a share password or leave it blank");
-        break;
-    case BI_WRITES: return BA_WRITES;
-    case BI_PASSWORD: bs_ui_clear_secret(ui); ui->screen = BS_PASSWORD_FIRST; break;
-    case BI_CANCEL: case BI_DISCONNECT: return BA_DISCONNECT;
-    case BI_HELP: bs_ui_show_help(ui); break;
-    default: break;
     }
     return BA_NONE;
 }
-void bs_ui_line(const BsUi *ui, const BsUiData *data, char *line, size_t capacity, int *computer) {
-    if (!capacity) return;
-    *computer = 0; line[0] = 0;
-    if (ui->notice[0]) { snprintf(line, capacity, "%s", ui->notice); return; }
-    if (ui->screen == BS_URL) {
-        *computer = 1;
-        snprintf(line, capacity, "%s", data->auth_url[0] ? data->auth_url : "login link no longer needed"); return;
+
+void bs_ui_input(BsUi *ui, const BrtInput *input) {
+    if (input->kind == BRT_INPUT_STATE) { ui->link_dirty = 1; return; }
+    if (top(ui) != BS_SCREEN_LINK || input->kind != BRT_INPUT_COMMAND) return;
+    if (input->command == BRT_COMMAND_PAN_LEFT) {
+        if (!ui->link_pan) { bread_app_feedback(ui->app, 21); return; }
+        ui->link_pan = ui->link_pan > ui->width ? ui->link_pan - ui->width : 0;
+        ui->link_dirty = 1;
+    } else if (input->command == BRT_COMMAND_PAN_RIGHT) {
+        if (ui->link_pan + ui->width >= ui->link_extent) { bread_app_feedback(ui->app, 21); return; }
+        ui->link_pan += ui->width;
+        ui->link_dirty = 1;
     }
-    if (ui->screen == BS_HELP_VIEW) {
-        snprintf(line, capacity, "%s", help[ui->help]); return;
-    }
-    if (secret(ui)) {
-        *computer = 1;
-        char stars[64]; size_t n = strlen(ui->screen == BS_PASSWORD_FIRST ? ui->password : ui->confirmation);
-        memset(stars, '*', n); stars[n] = 0;
-        if (n) snprintf(line, capacity, "%s: %s", ui->screen == BS_PASSWORD_FIRST ? "password" : "confirm", stars);
-        else snprintf(line, capacity, "%s", ui->screen == BS_PASSWORD_FIRST ? "password: blank = none" : "no password: enter to confirm");
-        return;
-    }
-    switch(ui->item) {
-    case BI_STATUS:
-        if (!data->connected) snprintf(line, capacity, "%s", data->status);
-        else if (data->hostname[0]) {
-            if (data->address[0]) snprintf(line, capacity, "%s: %s (%s)", data->status, data->hostname, data->address);
-            else snprintf(line, capacity, "%s: %s", data->status, data->hostname);
-        } else snprintf(line, capacity, "%s%s%s", data->status, data->address[0] ? ": " : "", data->address);
-        break;
-    case BI_CONNECT: snprintf(line, capacity, "connect"); break;
-    case BI_SIGN_IN: snprintf(line, capacity, "sign in"); break;
-    case BI_SETTINGS: snprintf(line, capacity, "settings"); break;
-    case BI_CANCEL: snprintf(line, capacity, "%s", ui->screen == BS_SIGN_IN ? "cancel sign in" : "cancel connection"); break;
-    case BI_LINK: snprintf(line, capacity, "view sign-in link"); break;
-    case BI_EXPORT_INTERNAL: snprintf(line, capacity, "save sign-in link: internal"); break;
-    case BI_EXPORT_USB: snprintf(line, capacity, "save sign-in link: USB"); break;
-    case BI_EXPORT_SD: snprintf(line, capacity, "save sign-in link: SD"); break;
-    case BI_SHARING: snprintf(line, capacity, "file sharing: %s", !data->sharing_desired ? "off" :
-        data->sharing ? "on" : !data->connected ? "on; waiting for connection" : "on; starting"); break;
-    case BI_WRITES: snprintf(line, capacity, "write access: %s", data->writable ? "on" : "off"); break;
-    case BI_PASSWORD: snprintf(line, capacity, "share password: %s", data->password_set ? "set / change" : data->passwordless ? "none; tailnet only" : "not configured"); break;
-    case BI_SSH: snprintf(line, capacity, "SSH: %s", !data->connected ? "connect to check access" : data->debug ? "devDebug enabled" : "disabled; needs devDebug"); break;
-    case BI_RSYNC: snprintf(line, capacity, "rsync: %s", data->rsync ? "file sharing enabled" : "file sharing off"); break;
-    case BI_DISCONNECT: snprintf(line, capacity, "disconnect"); break;
-    case BI_HELP: snprintf(line, capacity, "help"); break;
-    default: snprintf(line, capacity, "braillescale"); break;
-    }
+}
+
+void bs_ui_draw(BsUi *ui, const BsUiData *data) {
+    if (top(ui) != BS_SCREEN_LINK || !ui->link_dirty) return;
+    BreadAppFrame frame = {0};
+    frame.text = data->auth_url[0] ? data->auth_url : "the sign-in link is no longer needed";
+    frame.computer = 1;
+    frame.pan = ui->link_pan;
+    size_t extent = 0, occupied = 0;
+    if (bread_app_present(ui->app, &frame, &extent, &occupied) == 1) { ui->link_extent = extent; ui->link_dirty = 0; }
 }
